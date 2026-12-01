@@ -1,0 +1,6 @@
+{
+  "name": "노인 필수 앱",
+  "description": "부모님과 어르신을 위한 큰 글씨, 카메라 돋보기, 가족 원터치 전화, 긴급전화, 필수 앱 모음, 가족 원격지원 통합 도우미",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">노인 필수 앱</string>
+    <string name="app_subtitle">부모님을 위한 쉬운 스마트폰</string>
+    <string name="home_prompt_title">무엇을 도와드릴까요?</string>
+    <string name="home_prompt_subtitle">필요한 기능을 눌러주세요.</string>
+
+    <string name="tile_magnifier">돋보기</string>
+    <string name="tile_magnifier_desc">작은 글씨 크게 보기</string>
+    <string name="tile_family_phone">가족 전화</string>
+    <string name="tile_family_phone_desc">자녀·가족 바로 통화</string>
+    <string name="tile_essential_apps">필수 앱</string>
+    <string name="tile_essential_apps_desc">카톡·네이버·유튜브</string>
+    <string name="tile_remote_support">원격지원</string>
+    <string name="tile_remote_support_desc">자녀에게 화면 공유</string>
+    <string name="tile_emergency">긴급전화 119</string>
+    <string name="tile_emergency_desc">119·112·보이스피싱</string>
+    <string name="tile_display_voice">큰 글씨·소리</string>
+    <string name="tile_display_voice_desc">글자 크기·고대비·음성</string>
+
+    <string name="cta_help_title">도와주세요</string>
+    <string name="cta_help_desc">자녀에게 원격지원 요청을 보냅니다.</string>
+
+    <string name="nav_back">뒤로</string>
+    <string name="tts_read_screen">소리로 듣기</string>
+    <string name="remote_support_channel_name">가족 원격지원 화면 공유</string>
+    <string name="remote_support_channel_desc">원격지원 화면 공유가 실행 중일 때 알림을 표시합니다.</string>
+    <string name="remote_support_notif_title">원격지원 화면 공유 중</string>
+    <string name="remote_support_notif_text">자녀에게 화면을 보여주고 있습니다. 눌러서 종료할 수 있습니다.</string>
+    <string name="remote_support_stop">지원 종료</string>
+</resources>
