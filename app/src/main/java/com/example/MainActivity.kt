@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,7 +12,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -33,19 +37,42 @@ import com.example.ui.screens.PremiumScreen
 import com.example.ui.screens.RemoteSupportScreen
 import com.example.ui.theme.SeniorHelperTheme
 import com.example.ui.viewmodel.SeniorViewModel
+import com.example.widget.SeniorHomeWidgetProvider
 
 class MainActivity : ComponentActivity() {
+
+    private var pendingWidgetAction by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        pendingWidgetAction = intent?.getStringExtra(SeniorHomeWidgetProvider.EXTRA_WIDGET_ACTION)
         setContent {
-            SeniorHelperApp()
+            SeniorHelperApp(
+                widgetAction = pendingWidgetAction,
+                onConsumeWidgetAction = { pendingWidgetAction = null }
+            )
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingWidgetAction = intent.getStringExtra(SeniorHomeWidgetProvider.EXTRA_WIDGET_ACTION)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        SeniorHomeWidgetProvider.updateAllWidgets(this)
     }
 }
 
 @Composable
-fun SeniorHelperApp(viewModel: SeniorViewModel = viewModel()) {
+fun SeniorHelperApp(
+    viewModel: SeniorViewModel = viewModel(),
+    widgetAction: String? = null,
+    onConsumeWidgetAction: () -> Unit = {}
+) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     val contacts by viewModel.familyContacts.collectAsStateWithLifecycle()
     val essentialApps by viewModel.essentialApps.collectAsStateWithLifecycle()
@@ -83,6 +110,25 @@ fun SeniorHelperApp(viewModel: SeniorViewModel = viewModel()) {
             }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    LaunchedEffect(widgetAction) {
+        when (widgetAction) {
+            SeniorHomeWidgetProvider.ACTION_OPEN_REMOTE_SUPPORT -> {
+                navigateTopTab(NavRoutes.REMOTE_SUPPORT)
+                onConsumeWidgetAction()
+            }
+            SeniorHomeWidgetProvider.ACTION_OPEN_FAMILY_PHONE -> {
+                navController.navigate(NavRoutes.FAMILY_PHONE) {
+                    launchSingleTop = true
+                }
+                onConsumeWidgetAction()
+            }
+            SeniorHomeWidgetProvider.ACTION_OPEN_HOME -> {
+                navigateTopTab(NavRoutes.HOME)
+                onConsumeWidgetAction()
+            }
         }
     }
 

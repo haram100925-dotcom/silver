@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -33,13 +34,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AddToHomeScreen
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +55,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,6 +70,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
@@ -105,6 +113,8 @@ import com.example.ui.theme.TileFlashlightBorder
 import com.example.ui.theme.TileMagnifierAccent
 import com.example.ui.theme.TileMagnifierBg
 import com.example.ui.theme.TileMagnifierBorder
+import com.example.util.IntentHelpers
+import com.example.widget.SeniorHomeWidgetProvider
 
 private data class MockupTileItem(
     val title: String,
@@ -138,8 +148,10 @@ fun HomeScreen(
     onOpenDisplaySettings: () -> Unit,
     onOpenPremium: () -> Unit
 ) {
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val themeConfig = LocalSeniorThemeConfig.current
+    var showWidgetGuideDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(statusBannerMessage) {
         if (!statusBannerMessage.isNullOrBlank()) {
@@ -273,16 +285,16 @@ fun HomeScreen(
                         .padding(horizontal = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Green Shield Status Pill OR Active Remote Support Stop Banner
+                    // Green AI Ask Pill Banner OR Active Remote Support Stop Banner
                     if (remoteSessionState.isSharing) {
                         ActiveRemoteSupportBanner(
                             sessionState = remoteSessionState,
                             onStopClick = onStopRemoteSupport
                         )
                     } else {
-                        GreenStatusPillBanner(
+                        GreenAiAskBanner(
                             isHighContrast = themeConfig.isHighContrast,
-                            onClick = onOpenEssentialApps
+                            onClick = { IntentHelpers.openBuiltInGoogleAi(context) }
                         )
                     }
 
@@ -319,6 +331,23 @@ fun HomeScreen(
                         onClick = onOpenRemoteSupport
                     )
 
+                    // Subtle One-Tap Home Screen Widget Pin Strip
+                    HomeWidgetPinCard(
+                        isHighContrast = themeConfig.isHighContrast,
+                        onClick = {
+                            val pinned = SeniorHomeWidgetProvider.requestPinWidget(context)
+                            if (pinned) {
+                                Toast.makeText(
+                                    context,
+                                    "바탕화면 위젯 추가 창을 열었습니다.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                showWidgetGuideDialog = true
+                            }
+                        }
+                    )
+
                     // Free-tier non-intrusive ad footer (hidden if Premium or sharing)
                     AdBannerFooter(
                         isPremium = preferences.isPremium,
@@ -327,6 +356,89 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+    }
+
+    if (showWidgetGuideDialog) {
+        AlertDialog(
+            onDismissRequest = { showWidgetGuideDialog = false },
+            title = {
+                Text("바탕화면에 위젯 넣는 방법", style = MaterialTheme.typography.titleLarge)
+            },
+            text = {
+                Text(
+                    text = "1. 스마트폰 홈 화면(바탕화면)의 빈 곳을 2초간 길게 누르세요.\n" +
+                        "2. 아래 '위젯' 메뉴를 누르고 '노인 필수 앱'을 찾으세요.\n" +
+                        "3. '효도폰 큰 시계 · 보호자 · 119' 4×3 위젯을 바탕화면으로 끌어다 놓으세요.",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showWidgetGuideDialog = false },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Text("확인")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun HomeWidgetPinCard(
+    isHighContrast: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .testTag("home_pin_widget_button"),
+        shape = RoundedCornerShape(18.dp),
+        color = if (isHighContrast) Color.White else Color(0xFFEFF6FF),
+        border = BorderStroke(
+            width = if (isHighContrast) 2.dp else 1.dp,
+            color = if (isHighContrast) Color.Black else Color(0xFF93C5FD)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Filled.AddToHomeScreen,
+                contentDescription = "바탕화면 위젯 추가",
+                tint = if (isHighContrast) Color.Black else HeroAccentBlue,
+                modifier = Modifier.size(26.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "바탕화면에 4×3 큰 시계·전화 위젯 올리기",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = if (isHighContrast) Color.Black else HeroTitleNavy,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "주 보호자 2명 · 긴급 119 · 도와주세요 항상 켜두기",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = if (isHighContrast) Color.Black else HeroAccentBlue,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }
@@ -458,7 +570,7 @@ private fun FullBleedHeroHeader(
 }
 
 @Composable
-private fun GreenStatusPillBanner(
+private fun GreenAiAskBanner(
     isHighContrast: Boolean,
     onClick: () -> Unit
 ) {
@@ -473,7 +585,7 @@ private fun GreenStatusPillBanner(
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
             .clickable(onClick = onClick)
-            .testTag("home_status_banner"),
+            .testTag("home_ai_ask_banner"),
         shape = RoundedCornerShape(28.dp),
         shadowElevation = 4.dp,
         border = if (isHighContrast) BorderStroke(2.dp, Color.Black) else BorderStroke(1.dp, Color(0xFF86EFAC))
@@ -486,35 +598,43 @@ private fun GreenStatusPillBanner(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Filled.VerifiedUser,
-                contentDescription = "안전 상태 확인",
-                tint = Color.White,
-                modifier = Modifier.size(26.dp)
+                imageVector = Icons.Filled.AutoAwesome,
+                contentDescription = "구글 기본 AI 열기",
+                tint = StatusHighlightYellow,
+                modifier = Modifier.size(28.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = buildAnnotatedString {
-                    append("모든 앱이 ")
-                    withStyle(
-                        SpanStyle(
-                            color = StatusHighlightYellow,
-                            fontWeight = FontWeight.Bold
-                        )
-                    ) {
-                        append("정상")
-                    }
-                    append("적으로 작동 중입니다")
-                },
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = buildAnnotatedString {
+                        append("궁금한 것 ")
+                        withStyle(
+                            SpanStyle(
+                                color = StatusHighlightYellow,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        ) {
+                            append("AI")
+                        }
+                        append("에게 물어보기")
+                    },
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "구글 제미나이 · 어시스턴트 바로 열기",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.92f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Spacer(modifier = Modifier.width(6.dp))
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "필수 앱 상태 확인",
+                contentDescription = "AI 답변 받기",
                 tint = Color.White,
                 modifier = Modifier.size(24.dp)
             )

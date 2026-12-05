@@ -40,10 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.R
 import com.example.data.local.FamilyContactEntity
-import com.example.ui.components.EmergencyCallConfirmDialog
 import com.example.ui.components.SeniorTopBar
 import com.example.ui.theme.EmergencyCrimson
 import com.example.ui.theme.LocalSeniorThemeConfig
@@ -73,20 +69,8 @@ fun EmergencyScreen(
     val context = LocalContext.current
     val themeConfig = LocalSeniorThemeConfig.current
 
-    var pendingEmergencyTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
-    var pendingCallNumber by remember { mutableStateOf<String?>(null) }
-
     val primaryFamily = remember(contacts) {
         contacts.firstOrNull { it.isPrimaryHelp } ?: contacts.firstOrNull()
-    }
-
-    val callPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        pendingCallNumber?.let { number ->
-            IntentHelpers.dialOrCall(context, number, preferDirectCall = granted)
-        }
-        pendingCallNumber = null
     }
 
     fun sendSosSmsWithLocation() {
@@ -111,17 +95,8 @@ fun EmergencyScreen(
         sendSosSmsWithLocation()
     }
 
-    fun initiateCall(number: String) {
-        val hasPerm = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.CALL_PHONE
-        ) == PackageManager.PERMISSION_GRANTED
-        if (hasPerm) {
-            IntentHelpers.dialOrCall(context, number, preferDirectCall = true)
-        } else {
-            pendingCallNumber = number
-            callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
-        }
+    fun openDialer(number: String) {
+        IntentHelpers.dialOrCall(context, number, preferDirectCall = false)
     }
 
     val phishingGuideText = remember {
@@ -157,9 +132,9 @@ fun EmergencyScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // 119 Button
+                // 119 Button (opens phone dialer directly without extra popup)
                 Button(
-                    onClick = { pendingEmergencyTarget = "119 구급·소방" to "119" },
+                    onClick = { openDialer("119") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
@@ -180,16 +155,16 @@ fun EmergencyScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("119 구급 · 소방 신고", style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            text = "몸이 많이 아프거나 불이 났을 때 누르세요.",
+                            text = "누르면 바로 119 전화 입력 화면으로 연결됩니다.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color.White.copy(alpha = 0.92f)
                         )
                     }
                 }
 
-                // 112 Button
+                // 112 Button (opens phone dialer directly without extra popup)
                 Button(
-                    onClick = { pendingEmergencyTarget = "112 경찰" to "112" },
+                    onClick = { openDialer("112") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
@@ -210,7 +185,7 @@ fun EmergencyScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("112 경찰 · 범죄 신고", style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            text = "위급한 상황이나 사기 전화가 왔을 때 누르세요.",
+                            text = "누르면 바로 112 전화 입력 화면으로 연결됩니다.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color.White.copy(alpha = 0.92f)
                         )
@@ -339,7 +314,7 @@ fun EmergencyScreen(
                         PhishingRuleItem("4. 의심스러운 전화를 받으면 즉시 끊고 경찰(112)이나 금융감독원(1332)에 문의하세요.")
 
                         Button(
-                            onClick = { pendingEmergencyTarget = "금융감독원 보이스피싱 신고" to "1332" },
+                            onClick = { openDialer("1332") },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
@@ -359,18 +334,6 @@ fun EmergencyScreen(
                 }
             }
         }
-    }
-
-    pendingEmergencyTarget?.let { (label, number) ->
-        EmergencyCallConfirmDialog(
-            targetName = label,
-            phoneNumber = number,
-            onConfirm = {
-                pendingEmergencyTarget = null
-                initiateCall(number)
-            },
-            onDismiss = { pendingEmergencyTarget = null }
-        )
     }
 }
 

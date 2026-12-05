@@ -13,6 +13,9 @@ interface FamilyContactDao {
     @Query("SELECT * FROM family_contacts ORDER BY isPrimaryHelp DESC, createdAt ASC")
     fun getAllContacts(): Flow<List<FamilyContactEntity>>
 
+    @Query("SELECT * FROM family_contacts ORDER BY isPrimaryHelp DESC, createdAt ASC")
+    suspend fun getAllContactsOnce(): List<FamilyContactEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertContact(contact: FamilyContactEntity)
 

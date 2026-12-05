@@ -9,31 +9,47 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.media.Image
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
-import android.graphics.PixelFormat
 import androidx.core.app.NotificationCompat
 import com.example.MainActivity
 import com.example.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 data class RemoteSupportSessionState(
     val isSharing: Boolean = false,
     val connectionCode: String = "",
-    val elapsedSeconds: Int = 0
+    val viewerUrl: String = "",
+    val elapsedSeconds: Int = 0,
+    val framesSentCount: Int = 0,
+    val serverConnected: Boolean = false,
+    val lastStatusText: String = "연결 준비 중"
 )
 
 class RemoteSupportService : Service() {
@@ -41,8 +57,21 @@ class RemoteSupportService : Service() {
     private var mediaProjection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
-    private val serviceScope = CoroutineScope(Dispatchers.Main + Job())
+    private var captureThread: HandlerThread? = null
+    private var captureHandler: Handler? = null
+
+    private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var timerJob: Job? = null
+    private var activeCode: String = ""
+
+    private val isUploading = AtomicBoolean(false)
+    private var lastCaptureAttemptMs: Long = 0L
+
+    private val httpClient = OkHttpClient.Builder()
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .writeTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(5, TimeUnit.SECONDS)
+        .build()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -53,7 +82,10 @@ class RemoteSupportService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_START -> {
-                val code = intent.getStringExtra(EXTRA_CODE) ?: "000000"
+                val rawCode = intent.getStringExtra(EXTRA_CODE) ?: "000000"
+                val code = rawCode.filter { it.isDigit() }.take(6).padStart(6, '0')
+                activeCode = code
+
                 val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED)
                 @Suppress("DEPRECATION")
                 val data: Intent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -74,6 +106,16 @@ class RemoteSupportService : Service() {
                     startForeground(NOTIFICATION_ID, notification)
                 }
 
+                _sessionState.value = RemoteSupportSessionState(
+                    isSharing = true,
+                    connectionCode = code,
+                    viewerUrl = buildViewerUrl(code),
+                    elapsedSeconds = 0,
+                    framesSentCount = 0,
+                    serverConnected = false,
+                    lastStatusText = "화면 캡처 시작 중..."
+                )
+
                 if (resultCode == Activity.RESULT_OK && data != null) {
                     val projectionManager =
                         getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
@@ -83,37 +125,161 @@ class RemoteSupportService : Service() {
                             stopSharingAndSelf()
                         }
                     }, null)
-                    setupVirtualDisplay()
+                    setupVirtualDisplay(code)
                 }
 
-                _sessionState.value = RemoteSupportSessionState(
-                    isSharing = true,
-                    connectionCode = code,
-                    elapsedSeconds = 0
-                )
                 startElapsedTimer(code)
             }
         }
         return START_NOT_STICKY
     }
 
-    private fun setupVirtualDisplay() {
+    private fun setupVirtualDisplay(code: String) {
         val metrics = resources.displayMetrics
-        val width = (metrics.widthPixels / 2).coerceAtLeast(360)
-        val height = (metrics.heightPixels / 2).coerceAtLeast(640)
+        val captureWidth = (metrics.widthPixels / 2).coerceIn(360, 720)
+        val aspectRatio = metrics.heightPixels.toFloat() / metrics.widthPixels.coerceAtLeast(1).toFloat()
+        val captureHeight = (captureWidth * aspectRatio).toInt().coerceIn(540, 1280)
         val density = metrics.densityDpi
 
-        imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
+        captureThread?.quitSafely()
+        captureThread = HandlerThread("RemoteScreenCapture").apply { start() }
+        captureHandler = Handler(captureThread!!.looper)
+
+        imageReader = ImageReader.newInstance(captureWidth, captureHeight, PixelFormat.RGBA_8888, 2)
+        imageReader?.setOnImageAvailableListener({ reader ->
+            processAvailableFrame(reader, code, captureWidth, captureHeight)
+        }, captureHandler)
+
         virtualDisplay = mediaProjection?.createVirtualDisplay(
             "SeniorRemoteSupportDisplay",
-            width,
-            height,
+            captureWidth,
+            captureHeight,
             density,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             imageReader?.surface,
             null,
-            null
+            captureHandler
         )
+    }
+
+    private fun processAvailableFrame(
+        reader: ImageReader,
+        code: String,
+        targetWidth: Int,
+        targetHeight: Int
+    ) {
+        var image: Image? = null
+        try {
+            image = reader.acquireLatestImage() ?: return
+            val now = System.currentTimeMillis()
+            if (now - lastCaptureAttemptMs < FRAME_INTERVAL_MS || isUploading.get()) {
+                return
+            }
+
+            val planes = image.planes
+            if (planes.isEmpty()) return
+            val buffer = planes[0].buffer
+            val pixelStride = planes[0].pixelStride
+            val rowStride = planes[0].rowStride
+            val rowPadding = rowStride - pixelStride * targetWidth
+
+            val rawBitmapWidth = targetWidth + rowPadding / pixelStride
+            val rawBitmap = Bitmap.createBitmap(rawBitmapWidth, targetHeight, Bitmap.Config.ARGB_8888)
+            rawBitmap.copyPixelsFromBuffer(buffer)
+
+            val croppedBitmap = if (rawBitmapWidth != targetWidth) {
+                Bitmap.createBitmap(rawBitmap, 0, 0, targetWidth, targetHeight).also {
+                    rawBitmap.recycle()
+                }
+            } else {
+                rawBitmap
+            }
+
+            val scaledWidth = 540.coerceAtMost(croppedBitmap.width)
+            val scaledHeight = (croppedBitmap.height * (scaledWidth.toFloat() / croppedBitmap.width.toFloat())).toInt()
+                .coerceAtLeast(1)
+
+            val uploadBitmap = if (croppedBitmap.width > scaledWidth) {
+                Bitmap.createScaledBitmap(croppedBitmap, scaledWidth, scaledHeight, true).also {
+                    croppedBitmap.recycle()
+                }
+            } else {
+                croppedBitmap
+            }
+
+            val baos = ByteArrayOutputStream()
+            uploadBitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, baos)
+            uploadBitmap.recycle()
+
+            val jpegBytes = baos.toByteArray()
+            lastCaptureAttemptMs = now
+
+            if (isUploading.compareAndSet(false, true)) {
+                serviceScope.launch(Dispatchers.IO) {
+                    try {
+                        uploadFrameToServer(code, jpegBytes)
+                    } finally {
+                        isUploading.set(false)
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            // Ignore transient frame acquire errors
+        } finally {
+            image?.close()
+        }
+    }
+
+    private fun uploadFrameToServer(code: String, jpegBytes: ByteArray) {
+        val url = "$REMOTE_API_URL?action=upload&code=$code"
+        val body = jpegBytes.toRequestBody("image/jpeg".toMediaType())
+        val request = Request.Builder()
+            .url(url)
+            .post(body)
+            .build()
+
+        try {
+            httpClient.newCall(request).execute().use { response ->
+                val current = _sessionState.value
+                if (!current.isSharing) return
+                if (response.isSuccessful) {
+                    _sessionState.value = current.copy(
+                        framesSentCount = current.framesSentCount + 1,
+                        serverConnected = true,
+                        lastStatusText = "웹 뷰어로 실시간 전송 중"
+                    )
+                } else {
+                    _sessionState.value = current.copy(
+                        serverConnected = false,
+                        lastStatusText = "서버 응답 대기 중 (코드 ${response.code})"
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            val current = _sessionState.value
+            if (current.isSharing) {
+                _sessionState.value = current.copy(
+                    serverConnected = false,
+                    lastStatusText = "서버 연결 대기 중 (cronya.pe.kr/silver/remote_api.php 확인)"
+                )
+            }
+        }
+    }
+
+    private fun notifyServerStop(code: String) {
+        if (code.length != 6) return
+        val url = "$REMOTE_API_URL?action=stop&code=$code"
+        val request = Request.Builder()
+            .url(url)
+            .post(ByteArray(0).toRequestBody("text/plain".toMediaType()))
+            .build()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                httpClient.newCall(request).execute().close()
+            } catch (_: Exception) {
+                // Best-effort cleanup notification
+            }
+        }
     }
 
     private fun startElapsedTimer(code: String) {
@@ -125,6 +291,7 @@ class RemoteSupportService : Service() {
                 if (!current.isSharing) break
                 _sessionState.value = current.copy(
                     connectionCode = code,
+                    viewerUrl = buildViewerUrl(code),
                     elapsedSeconds = current.elapsedSeconds + 1
                 )
             }
@@ -132,28 +299,38 @@ class RemoteSupportService : Service() {
     }
 
     private fun stopSharingAndSelf() {
+        val codeToStop = activeCode
         timerJob?.cancel()
         virtualDisplay?.release()
         virtualDisplay = null
+        imageReader?.setOnImageAvailableListener(null, null)
         imageReader?.close()
         imageReader = null
+        captureThread?.quitSafely()
+        captureThread = null
+        captureHandler = null
         mediaProjection?.stop()
         mediaProjection = null
 
-        _sessionState.value = RemoteSupportSessionState(
-            isSharing = false,
-            connectionCode = "",
-            elapsedSeconds = 0
-        )
+        notifyServerStop(codeToStop)
+        activeCode = ""
+
+        _sessionState.value = RemoteSupportSessionState()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
     override fun onDestroy() {
+        val codeToStop = activeCode
         timerJob?.cancel()
         virtualDisplay?.release()
+        imageReader?.setOnImageAvailableListener(null, null)
         imageReader?.close()
+        captureThread?.quitSafely()
         mediaProjection?.stop()
+        if (codeToStop.isNotEmpty()) {
+            notifyServerStop(codeToStop)
+        }
         _sessionState.value = RemoteSupportSessionState()
         super.onDestroy()
     }
@@ -208,11 +385,20 @@ class RemoteSupportService : Service() {
         const val EXTRA_CODE = "extra_code"
         const val EXTRA_RESULT_CODE = "extra_result_code"
         const val EXTRA_RESULT_DATA = "extra_result_data"
+        const val REMOTE_VIEWER_BASE_URL = "https://cronya.pe.kr/silver/view.html"
+        const val REMOTE_API_URL = "https://cronya.pe.kr/silver/remote_api.php"
         private const val CHANNEL_ID = "remote_support_channel"
         private const val NOTIFICATION_ID = 4102
+        private const val FRAME_INTERVAL_MS = 650L
+        private const val JPEG_QUALITY = 55
 
         private val _sessionState = MutableStateFlow(RemoteSupportSessionState())
         val sessionState: StateFlow<RemoteSupportSessionState> = _sessionState.asStateFlow()
+
+        fun buildViewerUrl(code: String): String {
+            val clean = code.filter { it.isDigit() }.take(6)
+            return "$REMOTE_VIEWER_BASE_URL?code=$clean"
+        }
 
         fun startService(context: Context, code: String, resultCode: Int, data: Intent) {
             val intent = Intent(context, RemoteSupportService::class.java).apply {

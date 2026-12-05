@@ -2,10 +2,13 @@ package com.example.ui.screens
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Refresh
@@ -76,6 +80,7 @@ import com.example.R
 import com.example.data.local.FamilyContactEntity
 import com.example.data.local.RemoteSupportLogEntity
 import com.example.data.preferences.UserPreferences
+import com.example.service.RemoteSupportService
 import com.example.service.RemoteSupportSessionState
 import com.example.ui.components.ActiveRemoteSupportBanner
 import com.example.ui.components.SeniorTopBar
@@ -168,17 +173,31 @@ fun RemoteSupportScreen(
         contacts.firstOrNull { it.isPrimaryHelp } ?: contacts.firstOrNull()
     }
 
-    val formattedCode = remember(generatedCode) {
-        if (generatedCode.length == 6) {
-            "${generatedCode.substring(0, 3)} ${generatedCode.substring(3, 6)}"
+    val activeCode = if (sessionState.isSharing && sessionState.connectionCode.isNotBlank()) {
+        sessionState.connectionCode
+    } else {
+        generatedCode
+    }
+
+    val viewerUrl = remember(activeCode) {
+        RemoteSupportService.buildViewerUrl(activeCode)
+    }
+
+    val shareMessage = remember(activeCode, viewerUrl) {
+        "[효도폰 원격지원 요청]\n아래 웹 링크를 누르시면 부모님 스마트폰 화면을 바로 보실 수 있습니다.\n$viewerUrl\n(연결 코드: $activeCode)"
+    }
+
+    val formattedCode = remember(activeCode) {
+        if (activeCode.length == 6) {
+            "${activeCode.substring(0, 3)} ${activeCode.substring(3, 6)}"
         } else {
-            generatedCode
+            activeCode
         }
     }
 
-    val guideSpeech = remember(generatedCode) {
-        val spacedDigits = generatedCode.toCharArray().joinToString(", ")
-        "가족 원격지원 화면입니다. 연결 코드는 $spacedDigits 입니다. 자녀에게 연결 코드 보내기를 누르시고, 아래 동의란에 체크한 뒤 화면 공유 시작을 눌러주세요. 언제든 지원 종료 버튼으로 끌 수 있습니다."
+    val guideSpeech = remember(activeCode) {
+        val spacedDigits = activeCode.toCharArray().joinToString(", ")
+        "가족 원격지원 화면입니다. 연결 코드는 $spacedDigits 입니다. 자녀에게 연결 링크 보내기를 누르시고, 아래 동의란에 체크한 뒤 화면 공유 시작을 눌러주세요. 자녀분은 앱을 깔지 않아도 인터넷 화면으로 부모님 화면을 볼 수 있습니다."
     }
 
     Scaffold(
@@ -212,6 +231,40 @@ fun RemoteSupportScreen(
                     onStopClick = onStopScreenSharing
                 )
 
+                // Live transmission status card while sharing
+                if (sessionState.isSharing) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("remote_live_status_card"),
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(2.dp, if (sessionState.serverConnected) SuccessGreen else HelpCtaGold),
+                        tonalElevation = 2.dp
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "전송 상태: ${sessionState.lastStatusText}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (sessionState.serverConnected) SuccessGreen else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "전송된 화면: ${sessionState.framesSentCount}장 · 경과 ${sessionState.elapsedSeconds}초",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "자녀 접속 주소: $viewerUrl",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+
                 // Hero Card
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -237,19 +290,19 @@ fun RemoteSupportScreen(
                         )
 
                         Text(
-                            text = "자녀가 부모님 화면을 보며 설명해 드립니다",
+                            text = "자녀가 별도 앱 설치 없이 웹으로 화면을 봅니다",
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "1) 연결 코드를 자녀에게 전달하세요.\n2) 부모님 동의 후 화면 공유를 시작합니다.\n3) 보안을 위해 터치 원격 제어 없이 화면 확인과 음성 안내만 진행됩니다.",
+                            text = "1) 아래 연결 링크를 자녀에게 보내세요.\n2) 부모님 동의 후 화면 공유를 시작합니다.\n3) 자녀가 링크를 열면 부모님 화면을 보며 전화로 안내해 드립니다.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                // Step 1: Connection Code Card
+                // Step 1: Connection Code & Web Viewer Link Card
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
@@ -264,20 +317,36 @@ fun RemoteSupportScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "1단계 · 원격지원 연결 코드",
+                            text = "1단계 · 원격지원 연결 코드 & 웹 링크",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
                             text = formattedCode,
                             style = MaterialTheme.typography.displaySmall.copy(
-                                fontSize = 40.sp,
+                                fontSize = 38.sp,
                                 letterSpacing = 4.sp,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.testTag("remote_support_code_text")
                         )
+
+                        Surface(
+                            color = Color.White.copy(alpha = 0.78f),
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = viewerUrl,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.primary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    .testTag("remote_viewer_url_text")
+                            )
+                        }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -299,7 +368,7 @@ fun RemoteSupportScreen(
 
                             OutlinedButton(
                                 onClick = {
-                                    val digits = generatedCode.toCharArray().joinToString(", ")
+                                    val digits = activeCode.toCharArray().joinToString(", ")
                                     onReadAloud("원격지원 연결 코드는 $digits 입니다.")
                                 },
                                 modifier = Modifier
@@ -321,11 +390,10 @@ fun RemoteSupportScreen(
                             Button(
                                 onClick = {
                                     onRecordCodeShared()
-                                    val message = "[노인 필수 앱] 자녀분께 원격지원을 요청합니다.\n연결 코드: $generatedCode"
                                     if (primaryFamily != null) {
-                                        IntentHelpers.openSmsComposer(context, primaryFamily.phoneNumber, message)
+                                        IntentHelpers.openSmsComposer(context, primaryFamily.phoneNumber, shareMessage)
                                     } else {
-                                        IntentHelpers.shareText(context, message, "자녀에게 연결 코드 보내기")
+                                        IntentHelpers.shareText(context, shareMessage, "자녀에게 연결 링크 보내기")
                                     }
                                 },
                                 modifier = Modifier
@@ -338,7 +406,7 @@ fun RemoteSupportScreen(
                                 Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (primaryFamily != null) "${primaryFamily.name}에게 문자" else "문자로 보내기",
+                                    text = if (primaryFamily != null) "${primaryFamily.name} 문자" else "문자 보내기",
                                     style = MaterialTheme.typography.labelLarge
                                 )
                             }
@@ -346,8 +414,7 @@ fun RemoteSupportScreen(
                             OutlinedButton(
                                 onClick = {
                                     onRecordCodeShared()
-                                    val message = "[노인 필수 앱] 원격지원 연결 코드입니다: $generatedCode"
-                                    IntentHelpers.shareText(context, message, "카톡·문자로 코드 공유")
+                                    IntentHelpers.shareText(context, shareMessage, "카톡·문자로 링크 공유")
                                 },
                                 modifier = Modifier
                                     .weight(1f)
@@ -360,6 +427,23 @@ fun RemoteSupportScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("카톡·공유", style = MaterialTheme.typography.labelLarge)
                             }
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText("효도폰 원격지원 링크", shareMessage))
+                                Toast.makeText(context, "연결 링크와 코드를 복사했습니다.", Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .testTag("copy_viewer_link_button"),
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            Icon(Icons.Filled.ContentCopy, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("연결 링크 복사하기", style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
@@ -384,7 +468,6 @@ fun RemoteSupportScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
 
-                        // Free-tier rewarded ad gate (only shown when NOT premium and NOT actively sharing)
                         if (!preferences.isPremium && !sessionState.isSharing) {
                             Surface(
                                 color = if (adRewardCompleted) SuccessGreen.copy(alpha = 0.12f)
@@ -552,7 +635,7 @@ fun RemoteSupportScreen(
 
                         if (supportLogs.isEmpty()) {
                             Text(
-                                text = "아직 원격지원 기록이 없습니다. 도움이 필요할 때 언제든 코드를 보내 보세요.",
+                                text = "아직 원격지원 기록이 없습니다. 도움이 필요할 때 언제든 링크를 보내 보세요.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
