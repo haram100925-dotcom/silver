@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,9 +19,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -32,9 +36,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -46,6 +55,7 @@ import com.example.ui.theme.FontScaleLevel
 import com.example.ui.theme.HelpCtaDarkText
 import com.example.ui.theme.HelpCtaGold
 import com.example.ui.theme.LocalSeniorThemeConfig
+import com.example.widget.SeniorHomeWidgetProvider
 
 @Composable
 fun DisplaySettingsScreen(
@@ -59,7 +69,9 @@ fun DisplaySettingsScreen(
     onOpenPremium: () -> Unit,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val themeConfig = LocalSeniorThemeConfig.current
+    var showWidgetGuideDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -275,6 +287,61 @@ fun DisplaySettingsScreen(
                     }
                 }
 
+                // Home Screen Widget Pin Section
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(themeConfig.cardBorderWidth, themeConfig.cardBorderColor),
+                    tonalElevation = 2.dp
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Filled.Widgets,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("바탕화면 4×3 큰 위젯", style = MaterialTheme.typography.titleLarge)
+                        }
+                        Text(
+                            text = "큰 시계, 주 보호자 2명 전화, 긴급 119, 도와주세요(원격지원) 버튼을 바탕화면에 항상 켜둘 수 있습니다.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Button(
+                            onClick = {
+                                val pinned = SeniorHomeWidgetProvider.requestPinWidget(context)
+                                if (pinned) {
+                                    Toast.makeText(
+                                        context,
+                                        "바탕화면 위젯 추가 창을 열었습니다.",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                } else {
+                                    showWidgetGuideDialog = true
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .testTag("pin_widget_settings_button"),
+                            shape = MaterialTheme.shapes.medium,
+                            contentPadding = PaddingValues(vertical = 14.dp)
+                        ) {
+                            Icon(Icons.Filled.AddToHomeScreen, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("바탕화면에 위젯 추가하기", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+
                 // Premium Card Link
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -327,5 +394,30 @@ fun DisplaySettingsScreen(
                 )
             }
         }
+    }
+
+    if (showWidgetGuideDialog) {
+        AlertDialog(
+            onDismissRequest = { showWidgetGuideDialog = false },
+            title = {
+                Text("바탕화면에 위젯 넣는 방법", style = MaterialTheme.typography.titleLarge)
+            },
+            text = {
+                Text(
+                    text = "1. 스마트폰 홈 화면(바탕화면)의 빈 곳을 2초간 길게 누르세요.\n" +
+                        "2. 아래 '위젯' 메뉴를 누르고 '노인 필수 앱'을 찾으세요.\n" +
+                        "3. '효도폰 큰 시계 · 보호자 · 119' 위젯을 바탕화면으로 끌어다 놓으세요.",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showWidgetGuideDialog = false },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Text("확인")
+                }
+            }
+        )
     }
 }

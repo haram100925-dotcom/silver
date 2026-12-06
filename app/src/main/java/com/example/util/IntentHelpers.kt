@@ -107,6 +107,34 @@ object IntentHelpers {
         }
     }
 
+    fun openBuiltInGoogleAi(context: Context): Boolean {
+        val pm = context.packageManager
+        val candidates = buildList<Intent> {
+            pm.getLaunchIntentForPackage("com.google.android.apps.bard")?.let { add(it) }
+            add(Intent(Intent.ACTION_ASSIST))
+            add(Intent(Intent.ACTION_VOICE_COMMAND))
+            pm.getLaunchIntentForPackage("com.google.android.googlequicksearchbox")?.let { add(it) }
+            add(Intent(Intent.ACTION_VIEW, Uri.parse("https://gemini.google.com/")))
+        }
+
+        for (candidate in candidates) {
+            val prepared = Intent(candidate).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (prepared.resolveActivity(pm) != null) {
+                try {
+                    context.startActivity(prepared)
+                    return true
+                } catch (_: Exception) {
+                    // Try next fallback candidate
+                }
+            }
+        }
+
+        Toast.makeText(context, "구글 AI 또는 인터넷 앱을 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+        return false
+    }
+
     @SuppressLint("MissingPermission")
     fun getBestLastKnownLocation(context: Context): Location? {
         val hasCoarse = ContextCompat.checkSelfPermission(

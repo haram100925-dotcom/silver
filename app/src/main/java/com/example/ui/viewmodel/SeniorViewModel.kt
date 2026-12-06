@@ -16,6 +16,7 @@ import com.example.service.RemoteSupportService
 import com.example.service.RemoteSupportSessionState
 import com.example.service.VoiceAssistantHelper
 import com.example.ui.theme.FontScaleLevel
+import com.example.widget.SeniorHomeWidgetProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -198,6 +199,7 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val next = !preferences.value.highContrastMode
             prefsRepository.setHighContrastMode(next)
+            SeniorHomeWidgetProvider.updateAllWidgets(getApplication())
             _statusBannerMessage.value = if (next) "고대비 모드를 켰습니다." else "기본 따뜻한 화면으로 돌아왔습니다."
         }
     }
@@ -205,6 +207,7 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
     fun setHighContrast(enabled: Boolean) {
         viewModelScope.launch {
             prefsRepository.setHighContrastMode(enabled)
+            SeniorHomeWidgetProvider.updateAllWidgets(getApplication())
         }
     }
 
@@ -254,6 +257,7 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
                     isPrimaryHelp = isPrimaryHelp
                 )
             )
+            SeniorHomeWidgetProvider.updateAllWidgets(getApplication())
             _statusBannerMessage.value = "${name.trim()}님 연락처를 저장했습니다."
         }
     }
@@ -261,6 +265,7 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
     fun deleteFamilyContact(contact: FamilyContactEntity) {
         viewModelScope.launch {
             repository.deleteContact(contact)
+            SeniorHomeWidgetProvider.updateAllWidgets(getApplication())
             _statusBannerMessage.value = "${contact.name}님 연락처를 삭제했습니다."
         }
     }
