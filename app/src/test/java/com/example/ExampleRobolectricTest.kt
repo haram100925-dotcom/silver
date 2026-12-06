@@ -20,10 +20,13 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.FamilyContactEntity
 import com.example.data.local.SeniorAppDatabase
 import com.example.data.repository.SeniorRepository
+import com.example.service.RemoteControlAccessibilityService
 import com.example.service.RemoteSupportService
 import com.example.service.SeniorWeatherService
 import com.example.widget.SeniorHomeWidgetProvider
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
@@ -254,12 +257,13 @@ class ExampleRobolectricTest {
 
         composeTestRule.onNodeWithTag("top_back_button").performClick()
 
-        // Open Remote Support via Help Me CTA and verify web viewer URL, copy button, and consent checkbox
+        // Open Remote Support via Help Me CTA and verify web viewer URL, copy button, remote control button, and consent checkbox
         composeTestRule.onNodeWithTag("cta_help_me_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("remote_support_code_text").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("remote_viewer_url_text").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("copy_viewer_link_button").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("remote_control_settings_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("remote_consent_checkbox").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("top_back_button").performClick()
 
@@ -322,5 +326,37 @@ class ExampleRobolectricTest {
         assertEquals("custom_toss_test", merged[0].id)
         assertEquals("youtube", merged[1].id)
         assertEquals("kakaotalk", merged[2].id)
+    }
+
+    @Test
+    fun `remote control accessibility service handles unbound state and command json safely`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertFalse(RemoteControlAccessibilityService.isConnected())
+        assertFalse(RemoteControlAccessibilityService.isServiceEnabled(context))
+        assertFalse(
+            RemoteControlAccessibilityService.executeRemoteCommand(
+                JSONObject("""{"type":"tap","x":0.5,"y":0.5}""")
+            )
+        )
+        assertFalse(
+            RemoteControlAccessibilityService.executeRemoteCommand(
+                JSONObject("""{"type":"swipe","x1":0.5,"y1":0.7,"x2":0.5,"y2":0.2}""")
+            )
+        )
+        assertFalse(
+            RemoteControlAccessibilityService.executeRemoteCommand(
+                JSONObject("""{"type":"back"}""")
+            )
+        )
+    }
+
+    @Test
+    fun `remote support screen opens accessibility disclosure dialog when tapping remote control opt-in`() {
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("cta_help_me_button").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("remote_control_settings_button").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("confirm_open_accessibility_settings").assertIsDisplayed()
     }
 }

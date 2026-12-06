@@ -46,6 +46,7 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
                     "바탕화면에 효도폰 위젯이 바로 적용되었습니다!",
                     Toast.LENGTH_LONG
                 ).show()
+                openDeviceHomeScreen(context)
             }
             ACTION_TOGGLE_TORCH -> {
                 val toggledState = FlashlightHelper(context).toggle()
@@ -568,33 +569,30 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
             weatherShort: String = "날씨 확인 ↻"
         ): Boolean {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
-            val manager = AppWidgetManager.getInstance(context)
+            val appContext = context.applicationContext
+            val manager = AppWidgetManager.getInstance(appContext)
             if (!manager.isRequestPinAppWidgetSupported) return false
 
-            val component = ComponentName(context, SeniorHomeWidgetProvider::class.java)
-            val previewViews = buildRemoteViews(
-                context = context,
-                options = null,
-                topGuardians = topGuardians.take(2),
-                highContrast = highContrast,
-                isTorchOn = FlashlightHelper.isTorchOn.value,
-                weatherEmoji = weatherEmoji,
-                weatherSummary = weatherSummary,
-                weatherShort = weatherShort
-            )
-            val extras = Bundle().apply {
-                putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, previewViews)
-            }
-            val pinnedIntent = Intent(context, SeniorHomeWidgetProvider::class.java).apply {
+            val component = ComponentName(appContext, SeniorHomeWidgetProvider::class.java)
+            val pinnedIntent = Intent(appContext, SeniorHomeWidgetProvider::class.java).apply {
                 action = ACTION_WIDGET_PINNED
             }
             val successCallback = PendingIntent.getBroadcast(
-                context,
+                appContext,
                 REQUEST_CODE_WIDGET_PINNED,
                 pinnedIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            return manager.requestPinAppWidget(component, extras, successCallback)
+
+            // Passing null extras uses android:previewLayout from XML and avoids launcher Parcel rejections
+            val primaryPinned = runCatching {
+                manager.requestPinAppWidget(component, null, successCallback)
+            }.getOrDefault(false)
+            if (primaryPinned) return true
+
+            return runCatching {
+                manager.requestPinAppWidget(component, null, null)
+            }.getOrDefault(false)
         }
 
         fun openDeviceHomeScreen(context: Context) {

@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ScreenShare
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -57,6 +58,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -76,10 +78,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.data.local.FamilyContactEntity
 import com.example.data.local.RemoteSupportLogEntity
 import com.example.data.preferences.UserPreferences
+import com.example.service.RemoteControlAccessibilityService
 import com.example.service.RemoteSupportService
 import com.example.service.RemoteSupportSessionState
 import com.example.ui.components.ActiveRemoteSupportBanner
@@ -112,12 +118,29 @@ fun RemoteSupportScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val themeConfig = LocalSeniorThemeConfig.current
 
     var consentChecked by remember { mutableStateOf(false) }
     var adRewardCompleted by remember { mutableStateOf(preferences.isPremium) }
     var showRewardedAdDialog by remember { mutableStateOf(false) }
+    var showAccessibilityDisclosureDialog by remember { mutableStateOf(false) }
     var adSecondsLeft by remember { mutableIntStateOf(3) }
+    var isRemoteControlEnabled by remember {
+        mutableStateOf(RemoteControlAccessibilityService.isServiceEnabled(context))
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                isRemoteControlEnabled = RemoteControlAccessibilityService.isServiceEnabled(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     LaunchedEffect(preferences.isPremium) {
         if (preferences.isPremium) {
@@ -257,6 +280,15 @@ fun RemoteSupportScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
+                                text = if (sessionState.remoteControlActive) {
+                                    "원격 터치 제어: 켜짐 (실행된 원격 조작 ${sessionState.commandsExecutedCount}회)"
+                                } else {
+                                    "원격 터치 제어: 꺼짐 (자녀가 화면 보기만 가능)"
+                                },
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (sessionState.remoteControlActive) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
                                 text = "자녀 접속 주소: $viewerUrl",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.primary
@@ -290,12 +322,12 @@ fun RemoteSupportScreen(
                         )
 
                         Text(
-                            text = "자녀가 별도 앱 설치 없이 웹으로 화면을 봅니다",
+                            text = "자녀가 별도 앱 설치 없이 웹으로 화면을 보고 조작합니다",
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "1) 아래 연결 링크를 자녀에게 보내세요.\n2) 부모님 동의 후 화면 공유를 시작합니다.\n3) 자녀가 링크를 열면 부모님 화면을 보며 전화로 안내해 드립니다.",
+                            text = "1) 아래 연결 링크를 자녀에게 보내세요.\n2) '원격 터치 제어'를 켜면 자녀가 웹에서 직접 화면을 눌러 도와드릴 수 있습니다.\n3) 원하지 않으면 끄고 화면 보기 전용으로도 쓸 수 있습니다.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -444,6 +476,88 @@ fun RemoteSupportScreen(
                             Icon(Icons.Filled.ContentCopy, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("연결 링크 복사하기", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+
+                // Optional Remote Touch Control (AccessibilityService opt-in)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        themeConfig.cardBorderWidth,
+                        if (isRemoteControlEnabled) SuccessGreen else themeConfig.cardBorderColor
+                    ),
+                    tonalElevation = 2.dp
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = if (isRemoteControlEnabled) Icons.Filled.CheckCircle else Icons.Filled.TouchApp,
+                                contentDescription = null,
+                                tint = if (isRemoteControlEnabled) SuccessGreen else MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (isRemoteControlEnabled) {
+                                    "원격 터치 제어 · 켜짐"
+                                } else {
+                                    "원격 터치 제어 (선택 기능)"
+                                },
+                                style = MaterialTheme.typography.titleLarge,
+                                color = if (isRemoteControlEnabled) SuccessGreen else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        Text(
+                            text = if (isRemoteControlEnabled) {
+                                "현재 자녀가 웹 화면을 클릭해 부모님 스마트폰을 직접 터치·스크롤·뒤로가기 조작할 수 있습니다."
+                            } else {
+                                "기본은 '화면 보기 전용'입니다. 자녀가 직접 화면을 눌러 주길 원하시면 아래 버튼을 눌러 [효도폰 원격 터치 보조]를 켜 주세요."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        if (isRemoteControlEnabled) {
+                            OutlinedButton(
+                                onClick = {
+                                    RemoteControlAccessibilityService.openAccessibilitySettings(context)
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("remote_control_settings_button"),
+                                shape = MaterialTheme.shapes.medium
+                            ) {
+                                Icon(Icons.Filled.TouchApp, contentDescription = null)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("접근성 설정에서 확인·끄기", style = MaterialTheme.typography.labelLarge)
+                            }
+                        } else {
+                            Button(
+                                onClick = { showAccessibilityDisclosureDialog = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("remote_control_settings_button"),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondary,
+                                    contentColor = Color.White
+                                ),
+                                shape = MaterialTheme.shapes.medium,
+                                contentPadding = PaddingValues(vertical = 14.dp)
+                            ) {
+                                Icon(Icons.Filled.TouchApp, contentDescription = null)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("원격 터치 제어 켜기", style = MaterialTheme.typography.labelLarge)
+                            }
                         }
                     }
                 }
@@ -725,6 +839,45 @@ fun RemoteSupportScreen(
                         .testTag("rewarded_ad_confirm_button")
                 ) {
                     Text(if (adSecondsLeft == 0) "확인" else "${adSecondsLeft}초 대기")
+                }
+            }
+        )
+    }
+
+    if (showAccessibilityDisclosureDialog) {
+        AlertDialog(
+            onDismissRequest = { showAccessibilityDisclosureDialog = false },
+            title = {
+                Text("원격 터치 제어(접근성) 안내", style = MaterialTheme.typography.titleLarge)
+            },
+            text = {
+                Text(
+                    text = "가족 원격지원 중 자녀가 부모님 대신 버튼을 누르거나 화면을 넘겨 드릴 수 있도록 안드로이드 접근성(터치 동작) 권한을 사용합니다.\n\n" +
+                        "• 화면을 공유 중일 때만 원격 터치가 작동합니다.\n" +
+                        "• 글자·비밀번호 등을 몰래 수집하지 않습니다.\n" +
+                        "• 다음 화면의 '설치된 앱'에서 [효도폰 원격 터치 보조]를 켜 주세요.",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showAccessibilityDisclosureDialog = false
+                        RemoteControlAccessibilityService.openAccessibilitySettings(context)
+                    },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("confirm_open_accessibility_settings")
+                ) {
+                    Text("설정으로 이동")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showAccessibilityDisclosureDialog = false },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Text("취소")
                 }
             }
         )
