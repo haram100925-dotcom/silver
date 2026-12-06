@@ -3,9 +3,13 @@ package com.example.service
 import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 class FlashlightHelper(context: Context) {
-    private val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
+    private val appContext = context.applicationContext
+    private val cameraManager = appContext.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
 
     private val backFlashCameraId: String? by lazy {
         try {
@@ -26,9 +30,20 @@ class FlashlightHelper(context: Context) {
         val id = backFlashCameraId ?: return false
         return try {
             cameraManager?.setTorchMode(id, enabled)
+            _isTorchOn.value = enabled
             true
         } catch (_: Exception) {
             false
         }
+    }
+
+    fun toggle(): Boolean? {
+        val next = !_isTorchOn.value
+        return if (setTorch(next)) next else null
+    }
+
+    companion object {
+        private val _isTorchOn = MutableStateFlow(false)
+        val isTorchOn: StateFlow<Boolean> = _isTorchOn.asStateFlow()
     }
 }

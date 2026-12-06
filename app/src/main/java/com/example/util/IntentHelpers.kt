@@ -84,6 +84,30 @@ object IntentHelpers {
     }
 
     fun openPlayStore(context: Context, packageName: String) {
+        if (packageName.startsWith("search:")) {
+            val query = Uri.encode(packageName.removePrefix("search:").trim())
+            val marketSearch = Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=$query&c=apps")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            try {
+                context.startActivity(marketSearch)
+                return
+            } catch (_: Exception) {
+                val webSearch = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/search?q=$query&c=apps")
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                try {
+                    context.startActivity(webSearch)
+                } catch (_: Exception) {
+                    Toast.makeText(context, "스토어를 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+                }
+                return
+            }
+        }
+
         val marketIntent = Intent(
             Intent.ACTION_VIEW,
             Uri.parse("market://details?id=$packageName")
@@ -104,6 +128,35 @@ object IntentHelpers {
             } catch (_: Exception) {
                 Toast.makeText(context, "스토어를 열 수 없습니다.", Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    data class DeviceLaunchableApp(
+        val name: String,
+        val packageName: String
+    )
+
+    fun loadLaunchableDeviceApps(
+        context: Context,
+        excludePackages: Set<String> = emptySet()
+    ): List<DeviceLaunchableApp> {
+        val pm = context.packageManager
+        val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+        }
+        return try {
+            val resolveList = pm.queryIntentActivities(mainIntent, 0)
+            val seen = HashSet<String>()
+            resolveList.mapNotNull { info ->
+                val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                if (pkg == context.packageName || excludePackages.contains(pkg) || !seen.add(pkg)) {
+                    return@mapNotNull null
+                }
+                val label = info.loadLabel(pm)?.toString()?.trim().orEmpty().ifBlank { pkg }
+                DeviceLaunchableApp(name = label, packageName = pkg)
+            }.sortedBy { it.name.lowercase() }
+        } catch (_: Exception) {
+            emptyList()
         }
     }
 
