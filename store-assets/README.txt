@@ -24,5 +24,11 @@
 - store-assets/foldable_tablet/tablet_01_landscape_home.png (.jpg) — 1920 × 1200 px (10인치 태블릿·폴더블 가로)
 - store-assets/foldable_tablet/tablet_02_landscape_apps_safety.png (.jpg) — 1920 × 1200 px (태블릿 가로 필수앱·긴급119)
 
-5. 한 번에 내려받기
-- store-assets/play-store-assets.zip (위 모든 PNG/JPG 포함)
+5. 접근성(AccessibilityService) 명시적 공개 심사 동영상
+- store-assets/accessibility_prominent_disclosure_demo.mp4 (약 29.5초, 1080 × 1920 px, 0.64 MB)
+  · 앱 실행 → 원격지원 진입 → 접근성 API 사용 목적·방식 및 개인·민감 데이터 미수집 명시적 공개 및 동의 → 설정 허용 → 화면 공유 시작 흐름 전체 수록
+  · Play Console '명시적 공개 동영상' 입력란에는 URL 링크만 입력할 수 있으므로, 위 MP4 파일을 YouTube('일부 공개') 또는 Google Drive('링크가 있는 모든 사용자 보기 가능')에 업로드한 뒤 해당 URL을 붙여넣어 주세요.
+
+6. 한 번에 내려받기
+- store-assets/play-store-assets.zip (위 모든 PNG/JPG + 명시적 공개 동영상 + README 포함)
+

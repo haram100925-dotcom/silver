@@ -848,14 +848,14 @@ fun RemoteSupportScreen(
         AlertDialog(
             onDismissRequest = { showAccessibilityDisclosureDialog = false },
             title = {
-                Text("원격 터치 제어(접근성) 안내", style = MaterialTheme.typography.titleLarge)
+                Text("원격 터치 제어(접근성 API) 명시적 공개", style = MaterialTheme.typography.titleLarge)
             },
             text = {
                 Text(
-                    text = "가족 원격지원 중 자녀가 부모님 대신 버튼을 누르거나 화면을 넘겨 드릴 수 있도록 안드로이드 접근성(터치 동작) 권한을 사용합니다.\n\n" +
-                        "• 화면을 공유 중일 때만 원격 터치가 작동합니다.\n" +
-                        "• 글자·비밀번호 등을 몰래 수집하지 않습니다.\n" +
-                        "• 다음 화면의 '설치된 앱'에서 [효도폰 원격 터치 보조]를 켜 주세요.",
+                    text = "가족 원격지원 중 자녀가 부모님 대신 버튼을 누르거나 화면을 이동해 드리기 위해 Android AccessibilityService API(접근성 서비스)를 사용하여 원격 터치·스크롤·뒤로가기·홈 동작을 실행합니다.\n\n" +
+                        "• 개인·민감 데이터 미수집 선언: AccessibilityService API를 통해 화면 텍스트, 비밀번호, 금융 정보 등 개인 정보나 민감한 사용자 데이터를 수집·저장·공유하지 않습니다.\n" +
+                        "• 사용자가 직접 화면 공유를 시작한 동안에만 원격 터치가 동작하며, 설정에서 언제든 중단할 수 있습니다.\n" +
+                        "• 동의하시면 다음 화면의 '설치된 앱'에서 [효도폰 원격 터치 보조]를 켜 주세요.",
                     style = MaterialTheme.typography.bodyLarge
                 )
             },
@@ -869,7 +869,7 @@ fun RemoteSupportScreen(
                         .minimumInteractiveComponentSize()
                         .testTag("confirm_open_accessibility_settings")
                 ) {
-                    Text("설정으로 이동")
+                    Text("동의하고 설정으로 이동")
                 }
             },
             dismissButton = {
@@ -877,7 +877,7 @@ fun RemoteSupportScreen(
                     onClick = { showAccessibilityDisclosureDialog = false },
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
-                    Text("취소")
+                    Text("동의 안 함")
                 }
             }
         )
