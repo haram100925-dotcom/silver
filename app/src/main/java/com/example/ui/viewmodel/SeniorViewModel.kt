@@ -14,6 +14,7 @@ import com.example.data.repository.SeniorRepository
 import com.example.service.FlashlightHelper
 import com.example.service.RemoteSupportService
 import com.example.service.RemoteSupportSessionState
+import com.example.service.SeniorWeatherService
 import com.example.service.VoiceAssistantHelper
 import com.example.ui.theme.FontScaleLevel
 import com.example.widget.SeniorHomeWidgetProvider
@@ -59,8 +60,7 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
     private val _appsSyncSource = MutableStateFlow("기본 목록")
     val appsSyncSource: StateFlow<String> = _appsSyncSource.asStateFlow()
 
-    private val _isTorchOn = MutableStateFlow(false)
-    val isTorchOn: StateFlow<Boolean> = _isTorchOn.asStateFlow()
+    val isTorchOn: StateFlow<Boolean> = FlashlightHelper.isTorchOn
 
     private val _generatedCode = MutableStateFlow(generateSixDigitCode())
     val generatedCode: StateFlow<String> = _generatedCode.asStateFlow()
@@ -69,14 +69,34 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
     val statusBannerMessage: StateFlow<String?> = _statusBannerMessage.asStateFlow()
 
     private var baseCatalogApps: List<EssentialAppInfo> = emptyList()
+    private var customCatalogApps: List<EssentialAppInfo> = emptyList()
+    private var orderedAppIds: List<String> = emptyList()
 
     init {
         loadInitialAndRemoteApps()
+        refreshWidgetWeatherIfNeeded()
+    }
+
+    private fun refreshWidgetWeatherIfNeeded() {
+        viewModelScope.launch {
+            val prefs = prefsRepository.preferencesFlow.first()
+            val isStale = prefs.widgetWeatherUpdatedAt == 0L ||
+                (System.currentTimeMillis() - prefs.widgetWeatherUpdatedAt) > SeniorWeatherService.STALE_THRESHOLD_MS
+            if (isStale) {
+                val updated = SeniorWeatherService.fetchAndCacheWeather(getApplication())
+                if (updated != null) {
+                    SeniorHomeWidgetProvider.updateAllWidgets(getApplication())
+                }
+            }
+        }
     }
 
     private fun loadInitialAndRemoteApps() {
         viewModelScope.launch {
             val prefs = prefsRepository.preferencesFlow.first()
+            customCatalogApps = repository.parseCustomAppsJson(prefs.customAppsJson)
+            orderedAppIds = repository.parseAppOrderJson(prefs.essentialAppsOrderJson)
+
             val cachedList = prefs.cachedAppsJson?.let { repository.parseEssentialAppsJson(it) }.orEmpty()
             if (cachedList.isNotEmpty()) {
                 baseCatalogApps = cachedList
@@ -93,6 +113,8 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
     fun refreshEssentialApps() {
         viewModelScope.launch {
             val prefs = prefsRepository.preferencesFlow.first()
+            customCatalogApps = repository.parseCustomAppsJson(prefs.customAppsJson)
+            orderedAppIds = repository.parseAppOrderJson(prefs.essentialAppsOrderJson)
             if (baseCatalogApps.isEmpty()) {
                 baseCatalogApps = repository.loadFallbackApps(getApplication())
             }
@@ -105,6 +127,8 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
             _isRefreshingApps.value = true
             val result = repository.fetchRemoteEssentialApps()
             val prefs = prefsRepository.preferencesFlow.first()
+            customCatalogApps = repository.parseCustomAppsJson(prefs.customAppsJson)
+            orderedAppIds = repository.parseAppOrderJson(prefs.essentialAppsOrderJson)
 
             if (result != null) {
                 baseCatalogApps = result.apps
@@ -133,7 +157,7 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
             prefsRepository.setAppInstalled(packageName, installed)
             val updatedSet = prefsRepository.preferencesFlow.first().installedAppPackages
             applyInstallStateAndSync(updatedSet)
-            val appName = baseCatalogApps.firstOrNull { it.packageName == packageName }?.name ?: "앱"
+            val appName = _essentialApps.value.firstOrNull { it.packageName == packageName }?.name ?: "앱"
             _statusBannerMessage.value = if (installed) {
                 "${appName} 설치 완료로 저장했습니다."
             } else {
@@ -142,10 +166,106 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun getRecommendedAdditionalApps(): List<EssentialAppInfo> {
+        val existingPackages = _essentialApps.value.map { it.packageName }.toSet()
+        return repository.recommendedAdditionalApps().filter { it.packageName !in existingPackages }
+    }
+
+    fun addCustomEssentialApp(
+        name: String,
+        packageName: String,
+        category: String = "내가 추가한 앱",
+        description: String = "",
+        accentHex: Long = 0xFF0F766E
+    ) {
+        val trimmedName = name.trim()
+        if (trimmedName.isEmpty()) return
+        val resolvedPackage = packageName.trim().ifEmpty { "search:$trimmedName" }
+
+        viewModelScope.launch {
+            val prefs = prefsRepository.preferencesFlow.first()
+            if (baseCatalogApps.isEmpty()) {
+                baseCatalogApps = repository.loadFallbackApps(getApplication())
+            }
+            customCatalogApps = repository.parseCustomAppsJson(prefs.customAppsJson)
+            orderedAppIds = repository.parseAppOrderJson(prefs.essentialAppsOrderJson)
+
+            val alreadyExists = (baseCatalogApps + customCatalogApps).any {
+                it.packageName.equals(resolvedPackage, ignoreCase = true)
+            }
+            if (alreadyExists) {
+                _statusBannerMessage.value = "${trimmedName} 앱은 이미 목록에 있습니다."
+                return@launch
+            }
+
+            val sanitizedId = "custom_${System.currentTimeMillis()}_${trimmedName.hashCode().toUInt()}"
+            val newApp = EssentialAppInfo(
+                id = sanitizedId,
+                order = 1000 + customCatalogApps.size,
+                name = trimmedName,
+                packageName = resolvedPackage,
+                category = category.trim().ifEmpty { "내가 추가한 앱" },
+                description = description.trim().ifEmpty { "어르신이 바로 실행할 수 있도록 추가한 앱입니다." },
+                installGuideTip = "설치되어 있으면 바로 열리고, 없으면 스토어 화면으로 연결됩니다.",
+                iconUrl = "",
+                accentHex = accentHex,
+                isCustom = true
+            )
+            customCatalogApps = customCatalogApps + newApp
+            prefsRepository.saveCustomAppsJson(repository.serializeCustomAppsJson(customCatalogApps))
+
+            val currentOrdered = (_essentialApps.value.map { it.id } + newApp.id).distinct()
+            orderedAppIds = currentOrdered
+            prefsRepository.saveEssentialAppsOrderJson(repository.serializeAppOrderJson(orderedAppIds))
+
+            applyInstallStateAndSync(prefs.installedAppPackages)
+            _statusBannerMessage.value = "'$trimmedName' 앱을 필수 앱 목록에 추가했습니다."
+        }
+    }
+
+    fun removeCustomEssentialApp(appId: String) {
+        viewModelScope.launch {
+            val prefs = prefsRepository.preferencesFlow.first()
+            customCatalogApps = repository.parseCustomAppsJson(prefs.customAppsJson)
+                .filterNot { it.id == appId }
+            prefsRepository.saveCustomAppsJson(repository.serializeCustomAppsJson(customCatalogApps))
+
+            orderedAppIds = repository.parseAppOrderJson(prefs.essentialAppsOrderJson)
+                .filterNot { it == appId }
+            prefsRepository.saveEssentialAppsOrderJson(repository.serializeAppOrderJson(orderedAppIds))
+
+            applyInstallStateAndSync(prefs.installedAppPackages)
+            _statusBannerMessage.value = "추가한 앱을 목록에서 삭제했습니다."
+        }
+    }
+
+    fun moveEssentialApp(appId: String, direction: Int) {
+        viewModelScope.launch {
+            val prefs = prefsRepository.preferencesFlow.first()
+            val currentList = _essentialApps.value.toMutableList()
+            val index = currentList.indexOfFirst { it.id == appId }
+            if (index == -1) return@launch
+            val targetIndex = index + direction
+            if (targetIndex !in currentList.indices) return@launch
+
+            val moved = currentList.removeAt(index)
+            currentList.add(targetIndex, moved)
+            orderedAppIds = currentList.map { it.id }
+            prefsRepository.saveEssentialAppsOrderJson(repository.serializeAppOrderJson(orderedAppIds))
+
+            applyInstallStateAndSync(prefs.installedAppPackages)
+        }
+    }
+
     private suspend fun applyInstallStateAndSync(localInstalledPackages: Set<String>) {
+        val merged = repository.mergeAndOrderApps(
+            catalogApps = baseCatalogApps,
+            customApps = customCatalogApps,
+            orderedIds = orderedAppIds
+        )
         val updated = repository.applyInstallationState(
             context = getApplication(),
-            apps = baseCatalogApps,
+            apps = merged,
             localInstalledPackages = localInstalledPackages
         )
         _essentialApps.value = updated
@@ -156,21 +276,20 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun toggleTorch() {
-        val target = !_isTorchOn.value
+        val target = !isTorchOn.value
         val success = flashlightHelper.setTorch(target)
         if (success) {
-            _isTorchOn.value = target
+            SeniorHomeWidgetProvider.updateAllWidgets(getApplication())
             _statusBannerMessage.value = if (target) "손전등을 켰습니다." else "손전등을 껐습니다."
         } else {
-            _isTorchOn.value = false
             _statusBannerMessage.value = "이 기기에서는 손전등을 사용할 수 없습니다."
         }
     }
 
     fun syncTorchOff() {
-        if (_isTorchOn.value) {
+        if (isTorchOn.value) {
             flashlightHelper.setTorch(false)
-            _isTorchOn.value = false
+            SeniorHomeWidgetProvider.updateAllWidgets(getApplication())
         }
     }
 

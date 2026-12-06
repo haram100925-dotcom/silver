@@ -10,26 +10,30 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -59,6 +63,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
@@ -77,6 +82,7 @@ import com.example.util.IntentHelpers
 @Composable
 fun EssentialAppsScreen(
     apps: List<EssentialAppInfo>,
+    recommendedApps: List<EssentialAppInfo>,
     isRefreshing: Boolean,
     syncSourceLabel: String,
     preferences: UserPreferences,
@@ -85,6 +91,9 @@ fun EssentialAppsScreen(
     onRefreshApps: () -> Unit,
     onFetchRemoteApps: () -> Unit,
     onSetLocalInstalled: (String, Boolean) -> Unit,
+    onAddCustomApp: (name: String, packageName: String, category: String, description: String, accentHex: Long) -> Unit,
+    onRemoveCustomApp: (String) -> Unit,
+    onMoveApp: (String, Int) -> Unit,
     onReadAloud: (String) -> Unit,
     onOpenPremium: () -> Unit,
     onBack: () -> Unit
@@ -94,6 +103,8 @@ fun EssentialAppsScreen(
     val themeConfig = LocalSeniorThemeConfig.current
 
     var showInstallWizard by remember { mutableStateOf(false) }
+    var showAddAppDialog by remember { mutableStateOf(false) }
+    var isReorderMode by remember { mutableStateOf(false) }
     var wizardIndex by remember { mutableIntStateOf(0) }
     var pendingStoreInstallApp by remember { mutableStateOf<EssentialAppInfo?>(null) }
     var confirmInstalledApp by remember { mutableStateOf<EssentialAppInfo?>(null) }
@@ -106,10 +117,14 @@ fun EssentialAppsScreen(
                 val pending = pendingStoreInstallApp
                 if (pending != null) {
                     pendingStoreInstallApp = null
-                    val detectedNow = try {
-                        context.packageManager.getLaunchIntentForPackage(pending.packageName) != null
-                    } catch (_: Exception) {
+                    val detectedNow = if (pending.packageName.startsWith("search:")) {
                         false
+                    } else {
+                        try {
+                            context.packageManager.getLaunchIntentForPackage(pending.packageName) != null
+                        } catch (_: Exception) {
+                            false
+                        }
                     }
                     if (!detectedNow && !pending.isInstalled) {
                         confirmInstalledApp = pending
@@ -121,10 +136,12 @@ fun EssentialAppsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val uninstalledApps = remember(apps) { apps.filter { !it.isInstalled } }
+    val uninstalledApps = remember(apps) {
+        apps.filter { !it.isInstalled && !it.packageName.startsWith("search:") }
+    }
 
     Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+        contentWindowInsets = WindowInsets.safeDrawing,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             SeniorTopBar(
@@ -132,7 +149,7 @@ fun EssentialAppsScreen(
                 onBack = onBack,
                 onReadAloud = {
                     onReadAloud(
-                        "어르신 필수 앱 모음입니다. 웹에서 받아온 순서와 아이콘으로 앱이 정리되어 있습니다. 이미 설치된 앱은 바로 열리고, 없는 앱은 스토어 설치 화면으로 연결됩니다."
+                        "어르신 필수 앱 모음입니다. 원하는 앱을 직접 추가하거나 위아래 버튼을 눌러 순서를 바꿀 수 있습니다. 이미 설치된 앱은 바로 열리고, 없는 앱은 스토어 설치 화면으로 연결됩니다."
                     )
                 },
                 isSpeaking = isSpeaking
@@ -152,7 +169,7 @@ fun EssentialAppsScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Summary & Remote Sync + Sequential Guided Installer Card
+                // Summary, Add App & Reorder Toggle + Remote Sync Card
                 item {
                     val installedCount = apps.count { it.isInstalled }
                     Surface(
@@ -210,17 +227,73 @@ fun EssentialAppsScreen(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                             )
 
-                            Text(
-                                text = if (uninstalledApps.isEmpty()) {
-                                    "모든 필수 앱이 설치되어 있어 바로 실행할 수 있습니다."
-                                } else {
-                                    "보안을 위해 각 앱은 스토어에서 직접 '설치'를 눌러 승인하며, 설치 상태는 기기에 저장됩니다."
-                                },
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
+                            // User App Add & Reorder Buttons
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = { showAddAppDialog = true },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("add_essential_app_button"),
+                                    shape = MaterialTheme.shapes.medium,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)
+                                ) {
+                                    Icon(Icons.Filled.Add, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "앱 추가",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
 
-                            if (uninstalledApps.isNotEmpty()) {
+                                Button(
+                                    onClick = { isReorderMode = !isReorderMode },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("toggle_reorder_mode_button"),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (isReorderMode) Color(0xFF15803D)
+                                        else MaterialTheme.colorScheme.secondary,
+                                        contentColor = Color.White
+                                    ),
+                                    shape = MaterialTheme.shapes.medium,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isReorderMode) Icons.Filled.Check else Icons.Filled.SwapVert,
+                                        contentDescription = null
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = if (isReorderMode) "순서 저장" else "순서 변경",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+
+                            if (isReorderMode) {
+                                Surface(
+                                    color = Color(0xFFFEF3C7),
+                                    shape = MaterialTheme.shapes.small,
+                                    border = BorderStroke(1.dp, Color(0xFFF59E0B)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "각 앱 아래의 '위로(▲) / 아래로(▼)' 버튼을 눌러 순서를 바꾼 뒤 '순서 저장'을 누르세요.",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = Color(0xFF78350F),
+                                        modifier = Modifier.padding(12.dp)
+                                    )
+                                }
+                            } else if (uninstalledApps.isNotEmpty()) {
                                 Button(
                                     onClick = {
                                         wizardIndex = 0
@@ -230,6 +303,10 @@ fun EssentialAppsScreen(
                                         .fillMaxWidth()
                                         .minimumInteractiveComponentSize()
                                         .testTag("start_sequential_install_button"),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.surface,
+                                        contentColor = MaterialTheme.colorScheme.primary
+                                    ),
                                     shape = MaterialTheme.shapes.medium
                                 ) {
                                     Icon(Icons.Filled.Download, contentDescription = null)
@@ -244,18 +321,29 @@ fun EssentialAppsScreen(
                     }
                 }
 
-                items(apps, key = { it.id }) { app ->
+                itemsIndexed(apps, key = { _, app -> app.id }) { index, app ->
                     EssentialAppCard(
                         app = app,
+                        positionNumber = index + 1,
+                        canMoveUp = index > 0,
+                        canMoveDown = index < apps.lastIndex,
+                        isReorderMode = isReorderMode,
                         onActionClick = {
-                            if (!app.isInstalled) {
-                                pendingStoreInstallApp = app
+                            if (app.packageName.startsWith("search:")) {
+                                IntentHelpers.openPlayStore(context, app.packageName)
+                            } else {
+                                if (!app.isInstalled) {
+                                    pendingStoreInstallApp = app
+                                }
+                                IntentHelpers.launchOrInstallApp(context, app.packageName)
                             }
-                            IntentHelpers.launchOrInstallApp(context, app.packageName)
                         },
                         onToggleLocalInstalled = {
                             onSetLocalInstalled(app.packageName, !app.isInstalled)
-                        }
+                        },
+                        onMoveUp = { onMoveApp(app.id, -1) },
+                        onMoveDown = { onMoveApp(app.id, 1) },
+                        onRemoveCustom = { onRemoveCustomApp(app.id) }
                     )
                 }
 
@@ -269,6 +357,15 @@ fun EssentialAppsScreen(
                 }
             }
         }
+    }
+
+    if (showAddAppDialog) {
+        AddEssentialAppDialog(
+            existingPackageNames = apps.map { it.packageName }.toSet(),
+            recommendedApps = recommendedApps,
+            onDismiss = { showAddAppDialog = false },
+            onAddApp = onAddCustomApp
+        )
     }
 
     // Prompt on return from Play Store to save installed status into local storage
@@ -394,15 +491,23 @@ fun EssentialAppsScreen(
 @Composable
 private fun EssentialAppCard(
     app: EssentialAppInfo,
+    positionNumber: Int,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    isReorderMode: Boolean,
     onActionClick: () -> Unit,
-    onToggleLocalInstalled: () -> Unit
+    onToggleLocalInstalled: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onRemoveCustom: () -> Unit
 ) {
     val context = LocalContext.current
     val themeConfig = LocalSeniorThemeConfig.current
     val badgeColor = Color(app.accentHex)
+    val isSearchOnly = app.packageName.startsWith("search:")
 
     val deviceAppBitmap = remember(app.packageName, app.isDetectedOnDevice) {
-        if (app.isDetectedOnDevice) {
+        if (app.isDetectedOnDevice && !isSearchOnly) {
             try {
                 context.packageManager.getApplicationIcon(app.packageName).toBitmap().asImageBitmap()
             } catch (_: Exception) {
@@ -432,7 +537,6 @@ private fun EssentialAppCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Remote Icon via Coil with fallback to device app icon or colored badge
                 Box(
                     modifier = Modifier
                         .size(60.dp)
@@ -479,7 +583,7 @@ private fun EssentialAppCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = app.name,
+                            text = if (isReorderMode) "$positionNumber. ${app.name}" else app.name,
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
@@ -504,7 +608,11 @@ private fun EssentialAppCard(
                                     Spacer(modifier = Modifier.width(4.dp))
                                 }
                                 Text(
-                                    text = if (app.isInstalled) "설치됨" else "미설치",
+                                    text = when {
+                                        isSearchOnly -> "스토어 검색"
+                                        app.isInstalled -> "설치됨"
+                                        else -> "미설치"
+                                    },
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                     color = if (app.isInstalled) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -514,7 +622,7 @@ private fun EssentialAppCard(
 
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = app.category,
+                        text = if (app.isCustom) "${app.category} · 직접 추가" else app.category,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -527,47 +635,120 @@ private fun EssentialAppCard(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Button(
-                    onClick = onActionClick,
-                    modifier = Modifier
-                        .weight(1f)
-                        .minimumInteractiveComponentSize()
-                        .testTag("essential_app_action_${app.id}"),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (app.isInstalled) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.secondary,
-                        contentColor = Color.White
-                    ),
-                    shape = MaterialTheme.shapes.medium,
-                    contentPadding = PaddingValues(vertical = 12.dp)
+            if (isReorderMode) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = if (app.isInstalled) Icons.Filled.PlayArrow else Icons.Filled.Download,
-                        contentDescription = null
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (app.isInstalled) "${app.name} 열기" else "스토어에서 설치",
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-
-                if (!app.isDetectedOnDevice) {
-                    TextButton(
-                        onClick = onToggleLocalInstalled,
+                    OutlinedButton(
+                        onClick = onMoveUp,
+                        enabled = canMoveUp,
                         modifier = Modifier
+                            .weight(1f)
                             .minimumInteractiveComponentSize()
-                            .testTag("toggle_local_install_${app.id}")
+                            .testTag("move_app_up_${app.id}"),
+                        shape = MaterialTheme.shapes.medium,
+                        contentPadding = PaddingValues(vertical = 10.dp)
                     ) {
-                        Text(
-                            text = if (app.isInstalled) "미설치로" else "설치완료",
-                            style = MaterialTheme.typography.labelMedium
+                        Icon(Icons.Filled.ArrowUpward, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("위로", style = MaterialTheme.typography.labelLarge)
+                    }
+                    OutlinedButton(
+                        onClick = onMoveDown,
+                        enabled = canMoveDown,
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("move_app_down_${app.id}"),
+                        shape = MaterialTheme.shapes.medium,
+                        contentPadding = PaddingValues(vertical = 10.dp)
+                    ) {
+                        Icon(Icons.Filled.ArrowDownward, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("아래로", style = MaterialTheme.typography.labelLarge)
+                    }
+                    if (app.isCustom) {
+                        OutlinedButton(
+                            onClick = onRemoveCustom,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("delete_custom_app_${app.id}"),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            ),
+                            shape = MaterialTheme.shapes.medium,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Icon(Icons.Filled.DeleteOutline, contentDescription = "삭제")
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text("삭제", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Button(
+                        onClick = onActionClick,
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("essential_app_action_${app.id}"),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (app.isInstalled) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.secondary,
+                            contentColor = Color.White
+                        ),
+                        shape = MaterialTheme.shapes.medium,
+                        contentPadding = PaddingValues(vertical = 12.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (app.isInstalled) Icons.Filled.PlayArrow else Icons.Filled.Download,
+                            contentDescription = null
                         )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = when {
+                                isSearchOnly -> "스토어에서 '${app.name}' 찾기"
+                                app.isInstalled -> "${app.name} 열기"
+                                else -> "스토어에서 설치"
+                            },
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+
+                    if (!app.isDetectedOnDevice && !isSearchOnly) {
+                        TextButton(
+                            onClick = onToggleLocalInstalled,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("toggle_local_install_${app.id}")
+                        ) {
+                            Text(
+                                text = if (app.isInstalled) "미설치로" else "설치완료",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    }
+
+                    if (app.isCustom) {
+                        TextButton(
+                            onClick = onRemoveCustom,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("delete_custom_app_${app.id}")
+                        ) {
+                            Text(
+                                text = "삭제",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 }
             }

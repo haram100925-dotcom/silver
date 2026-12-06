@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -22,7 +23,13 @@ data class UserPreferences(
     val isPremium: Boolean = false,
     val cachedAppsJson: String? = null,
     val installedAppPackages: Set<String> = emptySet(),
-    val appsSyncUpdatedAt: String? = null
+    val appsSyncUpdatedAt: String? = null,
+    val widgetWeatherEmoji: String = "🌤️",
+    val widgetWeatherSummary: String = "오늘 날씨 확인 · 눌러서 새로고침",
+    val widgetWeatherShort: String = "날씨 확인 ↻",
+    val widgetWeatherUpdatedAt: Long = 0L,
+    val customAppsJson: String? = null,
+    val essentialAppsOrderJson: String? = null
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -35,6 +42,12 @@ class UserPreferencesRepository(private val context: Context) {
         val CACHED_APPS_JSON = stringPreferencesKey("cached_apps_json")
         val INSTALLED_APP_PACKAGES = stringSetPreferencesKey("installed_app_packages")
         val APPS_SYNC_UPDATED_AT = stringPreferencesKey("apps_sync_updated_at")
+        val WIDGET_WEATHER_EMOJI = stringPreferencesKey("widget_weather_emoji")
+        val WIDGET_WEATHER_SUMMARY = stringPreferencesKey("widget_weather_summary")
+        val WIDGET_WEATHER_SHORT = stringPreferencesKey("widget_weather_short")
+        val WIDGET_WEATHER_UPDATED_AT = longPreferencesKey("widget_weather_updated_at")
+        val CUSTOM_APPS_JSON = stringPreferencesKey("custom_essential_apps_json")
+        val ESSENTIAL_APPS_ORDER_JSON = stringPreferencesKey("essential_apps_order_json")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -47,7 +60,13 @@ class UserPreferencesRepository(private val context: Context) {
             isPremium = prefs[Keys.IS_PREMIUM] ?: false,
             cachedAppsJson = prefs[Keys.CACHED_APPS_JSON],
             installedAppPackages = prefs[Keys.INSTALLED_APP_PACKAGES] ?: emptySet(),
-            appsSyncUpdatedAt = prefs[Keys.APPS_SYNC_UPDATED_AT]
+            appsSyncUpdatedAt = prefs[Keys.APPS_SYNC_UPDATED_AT],
+            widgetWeatherEmoji = prefs[Keys.WIDGET_WEATHER_EMOJI] ?: "🌤️",
+            widgetWeatherSummary = prefs[Keys.WIDGET_WEATHER_SUMMARY] ?: "오늘 날씨 확인 · 눌러서 새로고침",
+            widgetWeatherShort = prefs[Keys.WIDGET_WEATHER_SHORT] ?: "날씨 확인 ↻",
+            widgetWeatherUpdatedAt = prefs[Keys.WIDGET_WEATHER_UPDATED_AT] ?: 0L,
+            customAppsJson = prefs[Keys.CUSTOM_APPS_JSON],
+            essentialAppsOrderJson = prefs[Keys.ESSENTIAL_APPS_ORDER_JSON]
         )
     }
 
@@ -71,6 +90,32 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { prefs ->
             prefs[Keys.CACHED_APPS_JSON] = json
             prefs[Keys.APPS_SYNC_UPDATED_AT] = updatedAt
+        }
+    }
+
+    suspend fun saveWidgetWeather(
+        emoji: String,
+        summary: String,
+        shortSummary: String,
+        updatedAtMillis: Long
+    ) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.WIDGET_WEATHER_EMOJI] = emoji
+            prefs[Keys.WIDGET_WEATHER_SUMMARY] = summary
+            prefs[Keys.WIDGET_WEATHER_SHORT] = shortSummary
+            prefs[Keys.WIDGET_WEATHER_UPDATED_AT] = updatedAtMillis
+        }
+    }
+
+    suspend fun saveCustomAppsJson(json: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.CUSTOM_APPS_JSON] = json
+        }
+    }
+
+    suspend fun saveEssentialAppsOrderJson(json: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.ESSENTIAL_APPS_ORDER_JSON] = json
         }
     }
 

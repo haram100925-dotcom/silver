@@ -30,12 +30,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +49,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.local.FamilyContactEntity
 import com.example.data.preferences.UserPreferences
 import com.example.service.RemoteSupportSessionState
 import com.example.ui.components.AdBannerFooter
@@ -60,6 +64,7 @@ import com.example.widget.SeniorHomeWidgetProvider
 @Composable
 fun DisplaySettingsScreen(
     preferences: UserPreferences,
+    topGuardians: List<FamilyContactEntity> = emptyList(),
     remoteSessionState: RemoteSupportSessionState,
     isSpeaking: Boolean,
     onSetFontScale: (FontScaleLevel) -> Unit,
@@ -72,6 +77,11 @@ fun DisplaySettingsScreen(
     val context = LocalContext.current
     val themeConfig = LocalSeniorThemeConfig.current
     var showWidgetGuideDialog by remember { mutableStateOf(false) }
+    val activeWidgetCount by SeniorHomeWidgetProvider.activeWidgetCount.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        SeniorHomeWidgetProvider.refreshActiveWidgetCount(context)
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -308,20 +318,31 @@ fun DisplaySettingsScreen(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("바탕화면 4×3 큰 위젯", style = MaterialTheme.typography.titleLarge)
+                            Text("바탕화면 4×4 초대형 위젯", style = MaterialTheme.typography.titleLarge)
                         }
                         Text(
-                            text = "큰 시계, 주 보호자 2명 전화, 긴급 119, 도와주세요(원격지원) 버튼을 바탕화면에 항상 켜둘 수 있습니다.",
+                            text = if (activeWidgetCount > 0) {
+                                "현재 바탕화면에 위젯 ${activeWidgetCount}개가 적용되어 있습니다. 위젯을 길게 누르면 화면 전체 크기로도 더 키울 수 있습니다."
+                            } else {
+                                "큰 시계·오늘 날씨와 주 보호자 2명, 긴급 119, 손전등, 필수 앱, AI 물어보기 6개 버튼을 4×4 초대형으로 바탕화면에 바로 적용할 수 있습니다."
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Button(
                             onClick = {
-                                val pinned = SeniorHomeWidgetProvider.requestPinWidget(context)
+                                val pinned = SeniorHomeWidgetProvider.requestPinWidget(
+                                    context = context,
+                                    topGuardians = topGuardians,
+                                    highContrast = preferences.highContrastMode,
+                                    weatherEmoji = preferences.widgetWeatherEmoji,
+                                    weatherSummary = preferences.widgetWeatherSummary,
+                                    weatherShort = preferences.widgetWeatherShort
+                                )
                                 if (pinned) {
                                     Toast.makeText(
                                         context,
-                                        "바탕화면 위젯 추가 창을 열었습니다.",
+                                        "팝업에서 '추가'를 누르면 바탕화면에 바로 적용됩니다.",
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 } else {
@@ -337,7 +358,10 @@ fun DisplaySettingsScreen(
                         ) {
                             Icon(Icons.Filled.AddToHomeScreen, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("바탕화면에 위젯 추가하기", style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = if (activeWidgetCount > 0) "바탕화면에 위젯 하나 더 추가" else "바탕화면에 위젯 바로 적용하기",
+                                style = MaterialTheme.typography.labelLarge
+                            )
                         }
                     }
                 }
@@ -400,22 +424,33 @@ fun DisplaySettingsScreen(
         AlertDialog(
             onDismissRequest = { showWidgetGuideDialog = false },
             title = {
-                Text("바탕화면에 위젯 넣는 방법", style = MaterialTheme.typography.titleLarge)
+                Text("바탕화면에 위젯 적용하기", style = MaterialTheme.typography.titleLarge)
             },
             text = {
                 Text(
-                    text = "1. 스마트폰 홈 화면(바탕화면)의 빈 곳을 2초간 길게 누르세요.\n" +
-                        "2. 아래 '위젯' 메뉴를 누르고 '노인 필수 앱'을 찾으세요.\n" +
-                        "3. '효도폰 큰 시계 · 보호자 · 119' 위젯을 바탕화면으로 끌어다 놓으세요.",
+                    text = "이 스마트폰 런처에서는 앱 안에서 자동 고정이 제한되어 있습니다.\n\n" +
+                        "1. 아래 '홈 화면으로 이동'을 누르세요.\n" +
+                        "2. 바탕화면 빈 곳을 길게 누르고 '위젯' → '노인 필수 앱'을 선택해 놓아주세요.",
                     style = MaterialTheme.typography.bodyLarge
                 )
             },
             confirmButton = {
                 Button(
+                    onClick = {
+                        showWidgetGuideDialog = false
+                        SeniorHomeWidgetProvider.openDeviceHomeScreen(context)
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Text("홈 화면으로 이동")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
                     onClick = { showWidgetGuideDialog = false },
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
-                    Text("확인")
+                    Text("닫기")
                 }
             }
         )

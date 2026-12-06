@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Search
@@ -47,6 +48,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -80,7 +82,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.data.local.FamilyContactEntity
 import com.example.data.preferences.UserPreferences
 import com.example.service.RemoteSupportSessionState
 import com.example.ui.components.ActiveRemoteSupportBanner
@@ -134,6 +138,7 @@ private data class MockupTileItem(
 @Composable
 fun HomeScreen(
     preferences: UserPreferences,
+    topGuardians: List<FamilyContactEntity> = emptyList(),
     remoteSessionState: RemoteSupportSessionState,
     isTorchOn: Boolean,
     statusBannerMessage: String?,
@@ -152,6 +157,11 @@ fun HomeScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val themeConfig = LocalSeniorThemeConfig.current
     var showWidgetGuideDialog by remember { mutableStateOf(false) }
+    val activeWidgetCount by SeniorHomeWidgetProvider.activeWidgetCount.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        SeniorHomeWidgetProvider.refreshActiveWidgetCount(context)
+    }
 
     LaunchedEffect(statusBannerMessage) {
         if (!statusBannerMessage.isNullOrBlank()) {
@@ -254,7 +264,7 @@ fun HomeScreen(
     }
 
     Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
         containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
@@ -334,12 +344,20 @@ fun HomeScreen(
                     // Subtle One-Tap Home Screen Widget Pin Strip
                     HomeWidgetPinCard(
                         isHighContrast = themeConfig.isHighContrast,
+                        activeWidgetCount = activeWidgetCount,
                         onClick = {
-                            val pinned = SeniorHomeWidgetProvider.requestPinWidget(context)
+                            val pinned = SeniorHomeWidgetProvider.requestPinWidget(
+                                context = context,
+                                topGuardians = topGuardians,
+                                highContrast = preferences.highContrastMode,
+                                weatherEmoji = preferences.widgetWeatherEmoji,
+                                weatherSummary = preferences.widgetWeatherSummary,
+                                weatherShort = preferences.widgetWeatherShort
+                            )
                             if (pinned) {
                                 Toast.makeText(
                                     context,
-                                    "바탕화면 위젯 추가 창을 열었습니다.",
+                                    "팝업에서 '추가'를 누르면 바탕화면에 바로 적용됩니다.",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             } else {
@@ -363,22 +381,33 @@ fun HomeScreen(
         AlertDialog(
             onDismissRequest = { showWidgetGuideDialog = false },
             title = {
-                Text("바탕화면에 위젯 넣는 방법", style = MaterialTheme.typography.titleLarge)
+                Text("바탕화면에 위젯 적용하기", style = MaterialTheme.typography.titleLarge)
             },
             text = {
                 Text(
-                    text = "1. 스마트폰 홈 화면(바탕화면)의 빈 곳을 2초간 길게 누르세요.\n" +
-                        "2. 아래 '위젯' 메뉴를 누르고 '노인 필수 앱'을 찾으세요.\n" +
-                        "3. '효도폰 큰 시계 · 보호자 · 119' 4×3 위젯을 바탕화면으로 끌어다 놓으세요.",
+                    text = "이 스마트폰 런처에서는 앱 안에서 자동 고정이 제한되어 있습니다.\n\n" +
+                        "1. 아래 '홈 화면으로 이동'을 누르세요.\n" +
+                        "2. 바탕화면 빈 곳을 길게 누르고 '위젯' → '노인 필수 앱'을 선택해 놓아주세요.",
                     style = MaterialTheme.typography.bodyLarge
                 )
             },
             confirmButton = {
                 Button(
+                    onClick = {
+                        showWidgetGuideDialog = false
+                        SeniorHomeWidgetProvider.openDeviceHomeScreen(context)
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Text("홈 화면으로 이동")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
                     onClick = { showWidgetGuideDialog = false },
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
-                    Text("확인")
+                    Text("닫기")
                 }
             }
         )
@@ -388,8 +417,10 @@ fun HomeScreen(
 @Composable
 private fun HomeWidgetPinCard(
     isHighContrast: Boolean,
+    activeWidgetCount: Int,
     onClick: () -> Unit
 ) {
+    val isActive = activeWidgetCount > 0
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -397,10 +428,18 @@ private fun HomeWidgetPinCard(
             .clickable(onClick = onClick)
             .testTag("home_pin_widget_button"),
         shape = RoundedCornerShape(18.dp),
-        color = if (isHighContrast) Color.White else Color(0xFFEFF6FF),
+        color = when {
+            isHighContrast -> Color.White
+            isActive -> Color(0xFFECFDF5)
+            else -> Color(0xFFEFF6FF)
+        },
         border = BorderStroke(
             width = if (isHighContrast) 2.dp else 1.dp,
-            color = if (isHighContrast) Color.Black else Color(0xFF93C5FD)
+            color = when {
+                isHighContrast -> Color.Black
+                isActive -> Color(0xFF86EFAC)
+                else -> Color(0xFF93C5FD)
+            }
         )
     ) {
         Row(
@@ -410,22 +449,38 @@ private fun HomeWidgetPinCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Filled.AddToHomeScreen,
+                imageVector = if (isActive) Icons.Filled.CheckCircle else Icons.Filled.AddToHomeScreen,
                 contentDescription = "바탕화면 위젯 추가",
-                tint = if (isHighContrast) Color.Black else HeroAccentBlue,
+                tint = when {
+                    isHighContrast -> Color.Black
+                    isActive -> Color(0xFF15803D)
+                    else -> HeroAccentBlue
+                },
                 modifier = Modifier.size(26.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "바탕화면에 4×3 큰 시계·전화 위젯 올리기",
+                    text = if (isActive) {
+                        "바탕화면 위젯 적용됨 (${activeWidgetCount}개)"
+                    } else {
+                        "바탕화면에 4×4 초대형 위젯 바로 적용하기"
+                    },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = if (isHighContrast) Color.Black else HeroTitleNavy,
+                    color = when {
+                        isHighContrast -> Color.Black
+                        isActive -> Color(0xFF14532D)
+                        else -> HeroTitleNavy
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "주 보호자 2명 · 긴급 119 · 도와주세요 항상 켜두기",
+                    text = if (isActive) {
+                        "길게 눌러 크기 조절 · 날씨·6개 버튼 작동 중"
+                    } else {
+                        "시계·날씨 · 보호자2 · 119 · 손전등 · 필수앱 · AI"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

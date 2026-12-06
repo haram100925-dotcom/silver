@@ -27,7 +27,8 @@ data class EssentialAppInfo(
     val iconUrl: String,
     val accentHex: Long,
     val isInstalled: Boolean = false,
-    val isDetectedOnDevice: Boolean = false
+    val isDetectedOnDevice: Boolean = false,
+    val isCustom: Boolean = false
 )
 
 data class RemoteAppsFetchResult(
@@ -167,6 +168,205 @@ class SeniorRepository(
             )
         }
     }
+
+    fun parseCustomAppsJson(jsonString: String?): List<EssentialAppInfo> {
+        if (jsonString.isNullOrBlank()) return emptyList()
+        return try {
+            val array = JSONArray(jsonString)
+            val list = mutableListOf<EssentialAppInfo>()
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val id = obj.optString("id").trim()
+                val name = obj.optString("name").trim()
+                val packageName = obj.optString("packageName").trim()
+                if (id.isEmpty() || name.isEmpty() || packageName.isEmpty()) continue
+                list.add(
+                    EssentialAppInfo(
+                        id = id,
+                        order = obj.optInt("order", 1000 + i),
+                        name = name,
+                        packageName = packageName,
+                        category = obj.optString("category", "내가 추가한 앱").ifBlank { "내가 추가한 앱" },
+                        description = obj.optString("description", "사용자가 직접 추가한 앱입니다."),
+                        installGuideTip = obj.optString("installGuideTip", "설치되어 있으면 바로 열리고, 없으면 스토어로 이동합니다."),
+                        iconUrl = obj.optString("iconUrl", ""),
+                        accentHex = obj.optLong("accentHex", 0xFF0F766E),
+                        isCustom = true
+                    )
+                )
+            }
+            list
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun serializeCustomAppsJson(apps: List<EssentialAppInfo>): String {
+        val array = JSONArray()
+        apps.forEach { app ->
+            val obj = JSONObject().apply {
+                put("id", app.id)
+                put("order", app.order)
+                put("name", app.name)
+                put("packageName", app.packageName)
+                put("category", app.category)
+                put("description", app.description)
+                put("installGuideTip", app.installGuideTip)
+                put("iconUrl", app.iconUrl)
+                put("accentHex", app.accentHex)
+            }
+            array.put(obj)
+        }
+        return array.toString()
+    }
+
+    fun parseAppOrderJson(jsonString: String?): List<String> {
+        if (jsonString.isNullOrBlank()) return emptyList()
+        return try {
+            val array = JSONArray(jsonString)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val id = array.optString(i).trim()
+                    if (id.isNotEmpty()) add(id)
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun serializeAppOrderJson(orderedIds: List<String>): String {
+        val array = JSONArray()
+        orderedIds.forEach { array.put(it) }
+        return array.toString()
+    }
+
+    fun mergeAndOrderApps(
+        catalogApps: List<EssentialAppInfo>,
+        customApps: List<EssentialAppInfo>,
+        orderedIds: List<String>
+    ): List<EssentialAppInfo> {
+        val combined = LinkedHashMap<String, EssentialAppInfo>()
+        catalogApps.forEach { combined[it.id] = it }
+        customApps.forEach { custom ->
+            val duplicate = combined.values.any { it.packageName == custom.packageName }
+            if (!duplicate && !combined.containsKey(custom.id)) {
+                combined[custom.id] = custom.copy(isCustom = true)
+            }
+        }
+
+        if (orderedIds.isEmpty()) {
+            return combined.values.toList()
+        }
+
+        val orderMap = orderedIds.withIndex().associate { (index, id) -> id to index }
+        return combined.values.sortedWith(
+            compareBy<EssentialAppInfo>(
+                { orderMap[it.id] ?: Int.MAX_VALUE },
+                { if (it.isCustom) 1 else 0 },
+                { it.order }
+            )
+        )
+    }
+
+    fun recommendedAdditionalApps(): List<EssentialAppInfo> = listOf(
+        EssentialAppInfo(
+            id = "custom_toss",
+            order = 101,
+            name = "토스",
+            packageName = "viva.republica.toss",
+            category = "간편 송금 · 만보기",
+            description = "계좌 조회, 쉬운 송금, 매일 만보기 포인트를 사용해요.",
+            installGuideTip = "본인 휴대폰 번호로 간단히 인증해 바로 시작할 수 있습니다.",
+            iconUrl = "",
+            accentHex = 0xFF0064FF,
+            isCustom = true
+        ),
+        EssentialAppInfo(
+            id = "custom_daangn",
+            order = 102,
+            name = "당근",
+            packageName = "com.towneers.www",
+            category = "동네 소식 · 거래",
+            description = "우리 동네 소식과 가까운 이웃 물품을 확인해요.",
+            installGuideTip = "동네 인증 후 가까운 거리 물품과 소식을 볼 수 있습니다.",
+            iconUrl = "",
+            accentHex = 0xFFFF6F0F,
+            isCustom = true
+        ),
+        EssentialAppInfo(
+            id = "custom_coupang",
+            order = 103,
+            name = "쿠팡",
+            packageName = "com.coupang.mobile",
+            category = "생필품 주문",
+            description = "쌀, 생수, 반찬 등 무거운 장보기를 집 앞까지 주문해요.",
+            installGuideTip = "주소와 결제 카드를 한 번 등록해 두면 다음부터 편리합니다.",
+            iconUrl = "",
+            accentHex = 0xFFE11D48,
+            isCustom = true
+        ),
+        EssentialAppInfo(
+            id = "custom_navermap",
+            order = 104,
+            name = "네이버 지도",
+            packageName = "com.nhn.android.nmap",
+            category = "대중교통 · 길찾기",
+            description = "버스·지하철 도착 시간과 도보 경로를 크게 안내해요.",
+            installGuideTip = "도착지를 말로 검색하면 대중교통 경로를 바로 알려줍니다.",
+            iconUrl = "",
+            accentHex = 0xFF16A34A,
+            isCustom = true
+        ),
+        EssentialAppInfo(
+            id = "custom_band",
+            order = 105,
+            name = "네이버 밴드",
+            packageName = "com.nhn.android.band",
+            category = "동창 · 모임",
+            description = "산악회, 동창회, 가족 모임 사진과 공지를 확인해요.",
+            installGuideTip = "초대 링크를 누르거나 모임 이름으로 검색해 가입하세요.",
+            iconUrl = "",
+            accentHex = 0xFF15803D,
+            isCustom = true
+        ),
+        EssentialAppInfo(
+            id = "custom_tmap",
+            order = 106,
+            name = "티맵 (TMAP)",
+            packageName = "com.skt.tmap.ku",
+            category = "운전 내비게이션",
+            description = "큰 글씨 길 안내와 주차장·주유소 정보를 확인해요.",
+            installGuideTip = "운전 중 음성으로 목적지를 말씀하시면 바로 안내합니다.",
+            iconUrl = "",
+            accentHex = 0xFF2563EB,
+            isCustom = true
+        ),
+        EssentialAppInfo(
+            id = "custom_kbbank",
+            order = 107,
+            name = "KB스타뱅킹",
+            packageName = "com.kbstar.kbbank",
+            category = "은행 · 계좌 확인",
+            description = "큰 글씨 모드로 예금 잔액 확인과 이체를 이용해요.",
+            installGuideTip = "설정에서 '큰글씨 이체'를 켜면 훨씬 크게 보입니다.",
+            iconUrl = "",
+            accentHex = 0xFFCA8A04,
+            isCustom = true
+        ),
+        EssentialAppInfo(
+            id = "custom_samsung_health",
+            order = 108,
+            name = "삼성 헬스",
+            packageName = "com.sec.android.app.shealth",
+            category = "걸음 수 · 건강 관리",
+            description = "오늘 걸음 수와 혈압·수면 건강 기록을 확인해요.",
+            installGuideTip = "따로 버튼을 누르지 않아도 걸음 수가 자동으로 기록됩니다.",
+            iconUrl = "",
+            accentHex = 0xFF0D9488,
+            isCustom = true
+        )
+    )
 
     private fun extractUpdatedAt(jsonString: String): String {
         return try {

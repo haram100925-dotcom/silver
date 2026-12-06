@@ -14,12 +14,14 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.FamilyContactEntity
 import com.example.data.local.SeniorAppDatabase
 import com.example.data.repository.SeniorRepository
 import com.example.service.RemoteSupportService
+import com.example.service.SeniorWeatherService
 import com.example.widget.SeniorHomeWidgetProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -56,7 +58,7 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `home widget binds top 2 primary guardians clock 119 help me and compact resize`() {
+    fun `home widget binds top 2 primary guardians clock weather 119 flashlight essential apps ai ask`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val guardians = listOf(
             FamilyContactEntity(id = 1, name = "김철수", relationship = "큰아들", phoneNumber = "010-1111-2222", isPrimaryHelp = true),
@@ -66,38 +68,82 @@ class ExampleRobolectricTest {
 
         val fullViews = SeniorHomeWidgetProvider.buildRemoteViews(
             context = context,
-            options = Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 200) },
+            options = Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 300) },
             topGuardians = guardians.take(2),
-            highContrast = false
+            highContrast = false,
+            isTorchOn = true,
+            weatherEmoji = "☀️",
+            weatherSummary = "서울 14° · 맑음 (최고 17° / 최저 6°)",
+            weatherShort = "서울 14° · 맑음"
         )
         val inflatedFull = fullViews.apply(context, FrameLayout(context))
         assertEquals("김철수", inflatedFull.findViewById<TextView>(R.id.widget_guardian_1_name).text.toString())
         assertEquals("김영희", inflatedFull.findViewById<TextView>(R.id.widget_guardian_2_name).text.toString())
         assertEquals("긴급 119", inflatedFull.findViewById<TextView>(R.id.widget_emergency_119_title).text.toString())
-        assertEquals("도와주세요", inflatedFull.findViewById<TextView>(R.id.widget_help_remote_title).text.toString())
+        assertEquals("손전등 켜짐", inflatedFull.findViewById<TextView>(R.id.widget_flashlight_title).text.toString())
+        assertEquals("필수 앱", inflatedFull.findViewById<TextView>(R.id.widget_essential_apps_title).text.toString())
+        assertEquals("AI 물어보기", inflatedFull.findViewById<TextView>(R.id.widget_ai_ask_title).text.toString())
+        assertEquals("☀️", inflatedFull.findViewById<TextView>(R.id.widget_weather_emoji).text.toString())
+        assertEquals("서울 14° · 맑음 (최고 17° / 최저 6°)", inflatedFull.findViewById<TextView>(R.id.widget_weather_summary).text.toString())
         assertNotNull(inflatedFull.findViewById<View>(R.id.widget_time_clock))
         assertEquals(View.VISIBLE, inflatedFull.findViewById<View>(R.id.widget_emergency_119_sub).visibility)
 
         val compactViews = SeniorHomeWidgetProvider.buildRemoteViews(
             context = context,
-            options = Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 130) },
+            options = Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160) },
             topGuardians = emptyList(),
-            highContrast = true
+            highContrast = true,
+            isTorchOn = false,
+            weatherEmoji = "🌧️",
+            weatherSummary = "부산 11° · 비 (최고 13° / 최저 8°)",
+            weatherShort = "부산 11° · 비"
         )
         val inflatedCompact = compactViews.apply(context, FrameLayout(context))
         assertEquals("보호자 등록", inflatedCompact.findViewById<TextView>(R.id.widget_guardian_1_name).text.toString())
         assertEquals("가족 추가", inflatedCompact.findViewById<TextView>(R.id.widget_guardian_2_name).text.toString())
+        assertEquals("손전등", inflatedCompact.findViewById<TextView>(R.id.widget_flashlight_title).text.toString())
+        assertEquals("🌧️", inflatedCompact.findViewById<TextView>(R.id.widget_weather_emoji).text.toString())
+        assertEquals("부산 11° · 비", inflatedCompact.findViewById<TextView>(R.id.widget_weather_summary).text.toString())
         assertEquals(View.GONE, inflatedCompact.findViewById<View>(R.id.widget_emergency_119_sub).visibility)
-        assertEquals(View.GONE, inflatedCompact.findViewById<View>(R.id.widget_help_remote_sub).visibility)
+        assertEquals(View.GONE, inflatedCompact.findViewById<View>(R.id.widget_flashlight_sub).visibility)
+        assertEquals(View.GONE, inflatedCompact.findViewById<View>(R.id.widget_essential_apps_sub).visibility)
+        assertEquals(View.GONE, inflatedCompact.findViewById<View>(R.id.widget_ai_ask_sub).visibility)
     }
 
     @Test
-    fun `widget help me extra launches main activity directly to remote support`() {
+    fun `open meteo weather parser extracts temperature condition emoji and daily high low`() {
+        val sampleJson = """
+            {
+              "current": {
+                "temperature_2m": 11.6,
+                "weather_code": 61
+              },
+              "daily": {
+                "temperature_2m_max": [15.4],
+                "temperature_2m_min": [4.2]
+              }
+            }
+        """.trimIndent()
+
+        val parsed = SeniorWeatherService.parseOpenMeteoWeather(sampleJson, "서울", nowMillis = 1000L)
+        assertNotNull(parsed)
+        assertEquals("서울", parsed!!.locationName)
+        assertEquals(12, parsed.temperatureC)
+        assertEquals(15, parsed.highTempC)
+        assertEquals(4, parsed.lowTempC)
+        assertEquals("비", parsed.conditionText)
+        assertEquals("🌧️", parsed.emoji)
+        assertEquals("서울 12° · 비 (최고 15° / 최저 4°)", parsed.toFullDisplayText())
+        assertEquals("서울 12° · 비", parsed.toShortDisplayText())
+    }
+
+    @Test
+    fun `widget essential apps extra launches main activity cleanly`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val intent = Intent(context, MainActivity::class.java).apply {
             putExtra(
                 SeniorHomeWidgetProvider.EXTRA_WIDGET_ACTION,
-                SeniorHomeWidgetProvider.ACTION_OPEN_REMOTE_SUPPORT
+                SeniorHomeWidgetProvider.ACTION_OPEN_ESSENTIAL_APPS
             )
         }
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->
@@ -105,6 +151,36 @@ class ExampleRobolectricTest {
                 assertNotNull(activity)
             }
         }
+    }
+
+    @Test
+    fun `widget pin request and pinned callback broadcast execute cleanly`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val guardians = listOf(
+            FamilyContactEntity(id = 1, name = "김철수", relationship = "큰아들", phoneNumber = "010-1111-2222", isPrimaryHelp = true),
+            FamilyContactEntity(id = 2, name = "김영희", relationship = "딸", phoneNumber = "010-3333-4444", isPrimaryHelp = true)
+        )
+
+        // Verify requestPinWidget safely builds preview RemoteViews and invokes AppWidgetManager
+        val result = SeniorHomeWidgetProvider.requestPinWidget(
+            context = context,
+            topGuardians = guardians,
+            highContrast = false
+        )
+        assertNotNull(result)
+
+        // Verify ACTION_WIDGET_PINNED broadcast refreshes active widget count without crashing
+        val provider = SeniorHomeWidgetProvider()
+        provider.onReceive(
+            context,
+            Intent(context, SeniorHomeWidgetProvider::class.java).apply {
+                action = SeniorHomeWidgetProvider.ACTION_WIDGET_PINNED
+            }
+        )
+        assertEquals(
+            SeniorHomeWidgetProvider.refreshActiveWidgetCount(context),
+            SeniorHomeWidgetProvider.activeWidgetCount.value
+        )
     }
 
     @Test
@@ -147,25 +223,52 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("cta_help_me_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("home_pin_widget_button").performScrollTo().assertIsDisplayed()
 
-        // Open Essential Apps tab and verify refresh button + local install toggle
-        composeTestRule.onNodeWithTag("nav_tab_apps").performClick()
+        // Verify bottom navigation bar is removed
+        composeTestRule.onNodeWithTag("nav_tab_home").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("nav_tab_apps").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("nav_tab_remote").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("nav_tab_alerts").assertDoesNotExist()
+
+        // Open Essential Apps via Home tile, test adding a custom app & reordering, then return
+        composeTestRule.onNodeWithTag("tile_essential_apps").performScrollTo().performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("refresh_remote_apps_button").assertIsDisplayed()
         composeTestRule.onNodeWithTag("essential_app_card_kakaotalk").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("add_essential_app_button").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("toggle_reorder_mode_button").assertIsDisplayed()
 
-        // Open Remote Support tab and verify web viewer URL, copy button, and consent checkbox
-        composeTestRule.onNodeWithTag("nav_tab_remote").performClick()
+        // Test Add Custom App dialog -> Manual tab
+        composeTestRule.onNodeWithTag("add_essential_app_button").performClick()
+        composeTestRule.onNodeWithTag("add_app_tab_2").performClick()
+        composeTestRule.onNodeWithTag("custom_app_name_input").performTextInput("농협 콕뱅크")
+        composeTestRule.onNodeWithTag("confirm_add_custom_app_button").performClick()
+        composeTestRule.waitForIdle()
+
+        // Test Reorder mode toggle and moving KakaoTalk down
+        composeTestRule.onNodeWithTag("toggle_reorder_mode_button").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("move_app_down_kakaotalk").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("move_app_down_kakaotalk").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("toggle_reorder_mode_button").performScrollTo().performClick()
+
+        composeTestRule.onNodeWithTag("top_back_button").performClick()
+
+        // Open Remote Support via Help Me CTA and verify web viewer URL, copy button, and consent checkbox
+        composeTestRule.onNodeWithTag("cta_help_me_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("remote_support_code_text").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("remote_viewer_url_text").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("copy_viewer_link_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("remote_consent_checkbox").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("top_back_button").performClick()
 
-        // Navigate to Alerts tab and open Premium
-        composeTestRule.onNodeWithTag("nav_tab_alerts").performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("alert_phishing_card").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithTag("alert_open_premium_button").performScrollTo().performClick()
+        // Open DisplaySettings from Home header and navigate to Premium
+        composeTestRule.onNodeWithTag("header_settings_button").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("font_level_EXTRA_LARGE").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("high_contrast_switch").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("pin_widget_settings_button").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("settings_open_premium_button").performScrollTo().performClick()
 
         composeTestRule.onNodeWithTag("activate_premium_button").performScrollTo().performClick()
         composeTestRule.waitUntil(timeoutMillis = 5000) {
@@ -175,13 +278,8 @@ class ExampleRobolectricTest {
         }
         composeTestRule.onNodeWithTag("switch_free_tier_button").performScrollTo().assertIsDisplayed()
 
-        // Return from Premium to Home and verify DisplaySettings + widget pin button
+        // Return from Premium -> DisplaySettings -> Home
         composeTestRule.onNodeWithTag("top_back_button").performClick()
-        composeTestRule.onNodeWithTag("nav_tab_home").performClick()
-        composeTestRule.onNodeWithTag("header_settings_button").performScrollTo().performClick()
-        composeTestRule.onNodeWithTag("font_level_EXTRA_LARGE").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithTag("high_contrast_switch").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithTag("pin_widget_settings_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("top_back_button").performClick()
 
         // Navigate to Emergency (zero ads, and 119 opens dialer directly with zero popup)
@@ -190,5 +288,39 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("emergency_119_button").performClick()
         composeTestRule.onNodeWithTag("confirm_emergency_call_button").assertDoesNotExist()
         composeTestRule.onNodeWithTag("free_ad_banner").assertDoesNotExist()
+    }
+
+    @Test
+    fun `repository serializes custom essential apps and merges user-defined ordering`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = SeniorAppDatabase.getInstance(context)
+        val repo = SeniorRepository(db.familyContactDao(), db.remoteSupportLogDao())
+
+        val catalog = repo.loadFallbackApps(context)
+        val custom = listOf(
+            com.example.data.repository.EssentialAppInfo(
+                id = "custom_toss_test",
+                order = 1001,
+                name = "토스",
+                packageName = "viva.republica.toss",
+                category = "간편 송금",
+                description = "송금 앱",
+                installGuideTip = "인증",
+                iconUrl = "",
+                accentHex = 0xFF0064FF,
+                isCustom = true
+            )
+        )
+        val serializedCustom = repo.serializeCustomAppsJson(custom)
+        val parsedCustom = repo.parseCustomAppsJson(serializedCustom)
+        assertEquals(1, parsedCustom.size)
+        assertEquals("토스", parsedCustom[0].name)
+
+        val desiredOrder = listOf("custom_toss_test", "youtube", "kakaotalk")
+        val parsedOrder = repo.parseAppOrderJson(repo.serializeAppOrderJson(desiredOrder))
+        val merged = repo.mergeAndOrderApps(catalog, parsedCustom, parsedOrder)
+        assertEquals("custom_toss_test", merged[0].id)
+        assertEquals("youtube", merged[1].id)
+        assertEquals("kakaotalk", merged[2].id)
     }
 }
