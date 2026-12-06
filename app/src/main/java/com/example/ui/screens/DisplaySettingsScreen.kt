@@ -421,6 +421,17 @@ fun DisplaySettingsScreen(
     }
 
     if (showWidgetGuideDialog) {
+        val guideMessage = if (SeniorHomeWidgetProvider.isLgDevice()) {
+            "LG 스마트폰 기본 홈 화면에서는 보안/런처 정책상 앱 안에서 위젯 자동 추가가 지원되지 않습니다.\n\n" +
+                "1. 아래 '홈 화면으로 이동'을 누르세요.\n" +
+                "2. 바탕화면 빈 곳을 2초간 길게 누르세요.\n" +
+                "3. 아래 '위젯' → '노인 필수 앱(4×4)'을 찾아 바탕화면으로 끌어다 놓아주세요.\n" +
+                "(참고: '이지홈' 모드에서는 일반 홈으로 전환해야 위젯이 보입니다.)"
+        } else {
+            "이 스마트폰 런처에서는 앱 안에서 자동 고정이 제한되어 있습니다.\n\n" +
+                "1. 아래 '홈 화면으로 이동'을 누르세요.\n" +
+                "2. 바탕화면 빈 곳을 길게 누르고 '위젯' → '노인 필수 앱'을 선택해 놓아주세요."
+        }
         AlertDialog(
             onDismissRequest = { showWidgetGuideDialog = false },
             title = {
@@ -428,9 +439,7 @@ fun DisplaySettingsScreen(
             },
             text = {
                 Text(
-                    text = "이 스마트폰 런처에서는 앱 안에서 자동 고정이 제한되어 있습니다.\n\n" +
-                        "1. 아래 '홈 화면으로 이동'을 누르세요.\n" +
-                        "2. 바탕화면 빈 곳을 길게 누르고 '위젯' → '노인 필수 앱'을 선택해 놓아주세요.",
+                    text = guideMessage,
                     style = MaterialTheme.typography.bodyLarge
                 )
             },

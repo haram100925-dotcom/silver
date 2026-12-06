@@ -88,7 +88,13 @@ class ExampleRobolectricTest {
         assertEquals("AI 물어보기", inflatedFull.findViewById<TextView>(R.id.widget_ai_ask_title).text.toString())
         assertEquals("☀️", inflatedFull.findViewById<TextView>(R.id.widget_weather_emoji).text.toString())
         assertEquals("서울 14° · 맑음 (최고 17° / 최저 6°)", inflatedFull.findViewById<TextView>(R.id.widget_weather_summary).text.toString())
-        assertNotNull(inflatedFull.findViewById<View>(R.id.widget_time_clock))
+        val ampmClock = inflatedFull.findViewById<android.widget.TextClock>(R.id.widget_ampm_clock)
+        val timeClock = inflatedFull.findViewById<android.widget.TextClock>(R.id.widget_time_clock)
+        assertNotNull(ampmClock)
+        assertNotNull(timeClock)
+        assertEquals("h:mm", timeClock.format12Hour.toString())
+        assertEquals("HH:mm", timeClock.format24Hour.toString())
+        assertEquals(1, timeClock.maxLines)
         assertEquals(View.VISIBLE, inflatedFull.findViewById<View>(R.id.widget_emergency_119_sub).visibility)
 
         val compactViews = SeniorHomeWidgetProvider.buildRemoteViews(

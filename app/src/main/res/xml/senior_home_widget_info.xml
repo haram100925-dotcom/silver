@@ -2,10 +2,11 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_senior_description"
     android:initialLayout="@layout/widget_senior_home"
-    android:minHeight="290dp"
+    android:minHeight="250dp"
     android:minResizeHeight="180dp"
     android:minResizeWidth="180dp"
-    android:minWidth="280dp"
+    android:minWidth="250dp"
+    android:previewImage="@drawable/bg_widget_preview_senior"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen" />

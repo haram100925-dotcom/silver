@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#EFF6FF" />
+            <corners android:radius="20dp" />
+            <stroke android:width="2dp" android:color="#93C5FD" />
+        </shape>
+    </item>
+    <!-- Top Clock & Weather Card -->
+    <item android:top="10dp" android:left="10dp" android:right="10dp" android:bottom="165dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFFFFF" />
+            <corners android:radius="14dp" />
+            <stroke android:width="1dp" android:color="#BFDBFE" />
+        </shape>
+    </item>
+    <!-- Row 1 Left: Guardian 1 -->
+    <item android:top="95dp" android:left="10dp" android:right="135dp" android:bottom="115dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#0E6655" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+    <!-- Row 1 Right: Guardian 2 -->
+    <item android:top="95dp" android:left="135dp" android:right="10dp" android:bottom="115dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#D1FAE5" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+    <!-- Row 2 Left: 119 -->
+    <item android:top="150dp" android:left="10dp" android:right="135dp" android:bottom="60dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#DC2626" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+    <!-- Row 2 Right: Flashlight -->
+    <item android:top="150dp" android:left="135dp" android:right="10dp" android:bottom="60dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#D97706" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+    <!-- Row 3 Left: Essential Apps -->
+    <item android:top="205dp" android:left="10dp" android:right="135dp" android:bottom="10dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#1D4ED8" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+    <!-- Row 3 Right: AI Ask -->
+    <item android:top="205dp" android:left="135dp" android:right="10dp" android:bottom="10dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#4F46E5" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+</layer-list>
