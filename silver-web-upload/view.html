@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>효도폰 원격지원 화면 보기</title>
+  <style>
+    :root {
+      --bg: #f4f8fc;
+      --card: #ffffff;
+      --primary: #0e6655;
+      --accent: #1d4ed8;
+      --danger: #dc2626;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .header {
+      background: linear-gradient(135deg, #0e6655, #145348);
+      color: #fff;
+      padding: 18px 20px;
+      border-radius: 18px;
+      margin-bottom: 14px;
+    }
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+    }
+    .header p {
+      margin: 0;
+      font-size: 14px;
+      opacity: 0.92;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 160px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-align: center;
+      padding: 12px 14px;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #e5e7eb;
+      color: var(--text);
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      background: #e5e7eb;
+      color: var(--text);
+    }
+    .status-live {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .status-wait {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .status-stop {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .viewer-box {
+      background: #0f172a;
+      border-radius: 16px;
+      min-height: 420px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .viewer-box img {
+      max-width: 100%;
+      max-height: 75vh;
+      object-fit: contain;
+      display: block;
+    }
+    .placeholder {
+      color: #cbd5e1;
+      text-align: center;
+      padding: 24px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>효도폰 가족 원격지원 뷰어</h1>
+      <p>부모님 스마트폰 화면을 실시간으로 확인하며 전화로 안내해 드립니다.</p>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <input id="codeInput" type="text" inputmode="numeric" maxlength="6" placeholder="6자리 코드" />
+        <button id="connectBtn" class="btn-primary">화면 연결</button>
+        <button id="pauseBtn" class="btn-secondary" style="display:none;">일시정지</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="statusBadge" class="status-pill">연결 코드를 입력하거나 링크로 접속해 주세요</div>
+      <div class="viewer-box">
+        <img id="screenImg" alt="부모님 스마트폰 화면" style="display:none;" />
+        <div id="placeholder" class="placeholder">
+          부모님이 앱에서 <strong>'동의하고 화면 공유 시작'</strong>을 누르시면<br />
+          이곳에 실시간 화면이 나타납니다.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "./remote_api.php";
+    const codeInput = document.getElementById("codeInput");
+    const connectBtn = document.getElementById("connectBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const statusBadge = document.getElementById("statusBadge");
+    const screenImg = document.getElementById("screenImg");
+    const placeholder = document.getElementById("placeholder");
+
+    let activeCode = "";
+    let pollTimer = null;
+    let isPaused = false;
+    let currentBlobUrl = null;
+
+    function setStatus(text, type) {
+      statusBadge.textContent = text;
+      statusBadge.className = "status-pill" + (type ? " " + type : "");
+    }
+
+    async function fetchFrame() {
+      if (!activeCode || isPaused) return;
+      try {
+        const res = await fetch(`${API_URL}?action=frame&code=${encodeURIComponent(activeCode)}&t=${Date.now()}`, {
+          cache: "no-store"
+        });
+        if (res.status === 200) {
+          const blob = await res.blob();
+          const nextUrl = URL.createObjectURL(blob);
+          screenImg.src = nextUrl;
+          screenImg.style.display = "block";
+          placeholder.style.display = "none";
+          if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+          currentBlobUrl = nextUrl;
+          const now = new Date().toLocaleTimeString("ko-KR");
+          setStatus(`연결됨 (${activeCode}) · 실시간 화면 수신 중 (${now})`, "status-live");
+        } else if (res.status === 410) {
+          screenImg.style.display = "none";
+          placeholder.style.display = "block";
+          placeholder.innerHTML = "부모님이 원격지원 화면 공유를 종료했습니다.";
+          setStatus("원격지원이 종료되었습니다", "status-stop");
+          stopPolling();
+        } else {
+          setStatus(`부모님의 화면 공유 시작 대기 중 (${activeCode})`, "status-wait");
+        }
+      } catch (err) {
+        setStatus("네트워크 확인 중... 잠시만 기다려 주세요", "status-wait");
+      }
+    }
+
+    function startPolling(code) {
+      const clean = code.replace(/\D/g, "").slice(0, 6);
+      if (clean.length !== 6) {
+        alert("6자리 연결 코드를 정확히 입력해 주세요.");
+        return;
+      }
+      stopPolling();
+      activeCode = clean;
+      codeInput.value = clean;
+      isPaused = false;
+      pauseBtn.style.display = "inline-block";
+      pauseBtn.textContent = "일시정지";
+      setStatus(`코드 ${clean} 연결 대기 중...`, "status-wait");
+      fetchFrame();
+      pollTimer = setInterval(fetchFrame, 650);
+    }
+
+    function stopPolling() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    connectBtn.addEventListener("click", () => startPolling(codeInput.value));
+    pauseBtn.addEventListener("click", () => {
+      isPaused = !isPaused;
+      pauseBtn.textContent = isPaused ? "다시 보기" : "일시정지";
+      if (!isPaused) fetchFrame();
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const urlCode = params.get("code");
+    if (urlCode) {
+      startPolling(urlCode);
+    }
+  </script>
+</body>
+</html>
