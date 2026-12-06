@@ -29,6 +29,12 @@
   · 앱 실행 → 원격지원 진입 → 접근성 API 사용 목적·방식 및 개인·민감 데이터 미수집 명시적 공개 및 동의 → 설정 허용 → 화면 공유 시작 흐름 전체 수록
   · Play Console '명시적 공개 동영상' 입력란에는 URL 링크만 입력할 수 있으므로, 위 MP4 파일을 YouTube('일부 공개') 또는 Google Drive('링크가 있는 모든 사용자 보기 가능')에 업로드한 뒤 해당 URL을 붙여넣어 주세요.
 
-6. 한 번에 내려받기
-- store-assets/play-store-assets.zip (위 모든 PNG/JPG + 명시적 공개 동영상 + README 포함)
+6. 포그라운드 서비스 미디어 프로젝션(FOREGROUND_SERVICE_MEDIA_PROJECTION) 심사 동영상
+- store-assets/media_projection_fgs_demo.mp4 (약 28초, 1080 × 1920 px, 0.54 MB)
+  · 앱 실행 → 가족 원격지원 진입 → 화면 공유 동의 및 시작 → 안드로이드 MediaProjection 시스템 권한 허용 → 상단 지속 알림(지원 종료 버튼 포함) 및 가족 웹 뷰어 실시간 화면 스트리밍 → 종료 및 알림 제거 흐름 전체 수록
+  · Play Console '포그라운드 서비스 권한 → 미디어 및 콘텐츠 프로젝션, 스트리밍' 동영상 링크 입력란에 YouTube('일부 공개') 또는 Google Drive 공개 링크를 붙여넣어 주세요.
+
+7. 한 번에 내려받기
+- store-assets/play-store-assets.zip (위 모든 PNG/JPG + 심사 동영상 2종 + README 포함)
+
 
