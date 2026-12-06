@@ -29,4 +29,6 @@
     <string name="remote_support_stop">지원 종료</string>
     <string name="widget_senior_title">효도폰 시계 · 날씨 · 6대 기능</string>
     <string name="widget_senior_description">큰 시계·오늘 날씨와 주 보호자 2명, 긴급 119, 손전등, 필수 앱, AI 물어보기 6개 버튼을 바탕화면에 크게 고정합니다.</string>
+    <string name="accessibility_remote_control_label">효도폰 원격 터치 보조</string>
+    <string name="accessibility_remote_control_desc">원격지원 화면 공유 중 자녀가 부모님 스마트폰의 버튼 터치·화면 이동·뒤로가기를 대신 도와드릴 수 있도록 합니다.</string>
 </resources>

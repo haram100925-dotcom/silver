@@ -38,6 +38,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -49,6 +50,8 @@ data class RemoteSupportSessionState(
     val elapsedSeconds: Int = 0,
     val framesSentCount: Int = 0,
     val serverConnected: Boolean = false,
+    val remoteControlActive: Boolean = false,
+    val commandsExecutedCount: Int = 0,
     val lastStatusText: String = "연결 준비 중"
 )
 
@@ -62,6 +65,7 @@ class RemoteSupportService : Service() {
 
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var timerJob: Job? = null
+    private var commandPollJob: Job? = null
     private var activeCode: String = ""
 
     private val isUploading = AtomicBoolean(false)
@@ -113,6 +117,8 @@ class RemoteSupportService : Service() {
                     elapsedSeconds = 0,
                     framesSentCount = 0,
                     serverConnected = false,
+                    remoteControlActive = RemoteControlAccessibilityService.isConnected(),
+                    commandsExecutedCount = 0,
                     lastStatusText = "화면 캡처 시작 중..."
                 )
 
@@ -129,6 +135,7 @@ class RemoteSupportService : Service() {
                 }
 
                 startElapsedTimer(code)
+                startCommandPolling(code)
             }
         }
         return START_NOT_STICKY
@@ -231,7 +238,8 @@ class RemoteSupportService : Service() {
     }
 
     private fun uploadFrameToServer(code: String, jpegBytes: ByteArray) {
-        val url = "$REMOTE_API_URL?action=upload&code=$code"
+        val ctrlFlag = if (RemoteControlAccessibilityService.isConnected()) 1 else 0
+        val url = "$REMOTE_API_URL?action=upload&code=$code&ctrl=$ctrlFlag"
         val body = jpegBytes.toRequestBody("image/jpeg".toMediaType())
         val request = Request.Builder()
             .url(url)
@@ -246,7 +254,12 @@ class RemoteSupportService : Service() {
                     _sessionState.value = current.copy(
                         framesSentCount = current.framesSentCount + 1,
                         serverConnected = true,
-                        lastStatusText = "웹 뷰어로 실시간 전송 중"
+                        remoteControlActive = ctrlFlag == 1,
+                        lastStatusText = if (ctrlFlag == 1) {
+                            "웹 뷰어 화면 공유 + 원격 터치 제어 연결됨"
+                        } else {
+                            "웹 뷰어로 실시간 화면 전송 중 (보기 전용)"
+                        }
                     )
                 } else {
                     _sessionState.value = current.copy(
@@ -292,8 +305,48 @@ class RemoteSupportService : Service() {
                 _sessionState.value = current.copy(
                     connectionCode = code,
                     viewerUrl = buildViewerUrl(code),
-                    elapsedSeconds = current.elapsedSeconds + 1
+                    elapsedSeconds = current.elapsedSeconds + 1,
+                    remoteControlActive = RemoteControlAccessibilityService.isConnected()
                 )
+            }
+        }
+    }
+
+    private fun startCommandPolling(code: String) {
+        commandPollJob?.cancel()
+        commandPollJob = serviceScope.launch(Dispatchers.IO) {
+            while (isActive && _sessionState.value.isSharing) {
+                if (RemoteControlAccessibilityService.isConnected()) {
+                    val url = "$REMOTE_API_URL?action=poll_commands&code=$code"
+                    val request = Request.Builder().url(url).get().build()
+                    runCatching {
+                        httpClient.newCall(request).execute().use { response ->
+                            if (response.isSuccessful) {
+                                val raw = response.body?.string().orEmpty()
+                                val root = JSONObject(raw)
+                                val arr = root.optJSONArray("commands")
+                                if (arr != null && arr.length() > 0) {
+                                    var executed = 0
+                                    for (i in 0 until arr.length()) {
+                                        val cmd = arr.optJSONObject(i) ?: continue
+                                        kotlinx.coroutines.withContext(Dispatchers.Main) {
+                                            if (RemoteControlAccessibilityService.executeRemoteCommand(cmd)) {
+                                                executed++
+                                            }
+                                        }
+                                    }
+                                    if (executed > 0) {
+                                        val cur = _sessionState.value
+                                        _sessionState.value = cur.copy(
+                                            commandsExecutedCount = cur.commandsExecutedCount + executed
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                delay(400L)
             }
         }
     }
@@ -301,6 +354,7 @@ class RemoteSupportService : Service() {
     private fun stopSharingAndSelf() {
         val codeToStop = activeCode
         timerJob?.cancel()
+        commandPollJob?.cancel()
         virtualDisplay?.release()
         virtualDisplay = null
         imageReader?.setOnImageAvailableListener(null, null)
@@ -323,6 +377,7 @@ class RemoteSupportService : Service() {
     override fun onDestroy() {
         val codeToStop = activeCode
         timerJob?.cancel()
+        commandPollJob?.cancel()
         virtualDisplay?.release()
         imageReader?.setOnImageAvailableListener(null, null)
         imageReader?.close()
