@@ -266,7 +266,7 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_senior_home)
             val minHeightDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 290) ?: 290
-            val isCompactHeight = minHeightDp in 1..235
+            val isCompactHeight = minHeightDp in 1..295
 
             // Theme styling (Normal vs High Contrast)
             views.setInt(
@@ -283,6 +283,10 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
                 R.id.widget_weather_row,
                 "setBackgroundResource",
                 if (highContrast) R.drawable.bg_widget_weather_chip_hc else R.drawable.bg_widget_weather_chip
+            )
+            views.setTextColor(
+                R.id.widget_ampm_clock,
+                if (highContrast) 0xFF000000.toInt() else 0xFF1D4ED8.toInt()
             )
             views.setTextColor(
                 R.id.widget_time_clock,
@@ -554,10 +558,16 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
             appContext.sendBroadcast(updateIntent)
         }
 
+        fun isLgDevice(): Boolean =
+            Build.MANUFACTURER.equals("LGE", ignoreCase = true) ||
+                Build.BRAND.equals("lge", ignoreCase = true)
+
         fun isPinSupported(context: Context): Boolean {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+            // LG Oreo stock launcher throws ClassCastException in AddItemActivity when pinning programmatically
+            if (isLgDevice() && Build.VERSION.SDK_INT <= Build.VERSION_CODES.O_MR1) return false
             val manager = AppWidgetManager.getInstance(context)
-            return manager.isRequestPinAppWidgetSupported
+            return runCatching { manager.isRequestPinAppWidgetSupported }.getOrDefault(false)
         }
 
         fun requestPinWidget(
@@ -568,10 +578,9 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
             weatherSummary: String = "오늘 날씨 확인 · 눌러서 새로고침",
             weatherShort: String = "날씨 확인 ↻"
         ): Boolean {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+            if (!isPinSupported(context)) return false
             val appContext = context.applicationContext
-            val manager = AppWidgetManager.getInstance(appContext)
-            if (!manager.isRequestPinAppWidgetSupported) return false
+            val manager = AppWidgetManager.getInstance(context)
 
             val component = ComponentName(appContext, SeniorHomeWidgetProvider::class.java)
             val pinnedIntent = Intent(appContext, SeniorHomeWidgetProvider::class.java).apply {
@@ -584,12 +593,28 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            // Passing null extras uses android:previewLayout from XML and avoids launcher Parcel rejections
+            // 1) Preferred path: null extras uses android:previewLayout / previewImage cleanly
             val primaryPinned = runCatching {
                 manager.requestPinAppWidget(component, null, successCallback)
             }.getOrDefault(false)
             if (primaryPinned) return true
 
+            // 2) Fallback for Android 8-11 launchers that require EXTRA_APPWIDGET_PREVIEW (without PendingIntents!)
+            val staticPreview = RemoteViews(appContext.packageName, R.layout.widget_senior_home).apply {
+                setTextViewText(R.id.widget_weather_emoji, weatherEmoji)
+                setTextViewText(R.id.widget_weather_summary, weatherShort)
+                topGuardians.getOrNull(0)?.let { setTextViewText(R.id.widget_guardian_1_name, it.name) }
+                topGuardians.getOrNull(1)?.let { setTextViewText(R.id.widget_guardian_2_name, it.name) }
+            }
+            val previewExtras = Bundle().apply {
+                putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, staticPreview)
+            }
+            val extrasPinned = runCatching {
+                manager.requestPinAppWidget(component, previewExtras, successCallback)
+            }.getOrDefault(false)
+            if (extrasPinned) return true
+
+            // 3) Final fallback without callback PendingIntent
             return runCatching {
                 manager.requestPinAppWidget(component, null, null)
             }.getOrDefault(false)

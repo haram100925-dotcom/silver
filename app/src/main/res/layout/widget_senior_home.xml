@@ -25,51 +25,85 @@
             android:layout_height="wrap_content"
             android:clickable="true"
             android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
+            <!-- 상단 전체 너비 시계: 오전/오후(작게) + 시:분(크게, 한 줄 고정) -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <TextClock
+                    android:id="@+id/widget_ampm_clock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:format12Hour="a "
+                    android:format24Hour=""
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:paddingBottom="3dp"
+                    android:singleLine="true"
+                    android:textColor="#1D4ED8"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
 
                 <TextClock
                     android:id="@+id/widget_time_clock"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:format12Hour="a h:mm"
+                    android:layout_weight="1"
+                    android:ellipsize="none"
+                    android:format12Hour="h:mm"
                     android:format24Hour="HH:mm"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
+                    android:singleLine="true"
                     android:textColor="#0F2C67"
-                    android:textSize="38sp"
-                    android:textStyle="bold" />
-
-                <TextClock
-                    android:id="@+id/widget_date_clock"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:format12Hour="M월 d일 EEEE"
-                    android:format24Hour="M월 d일 EEEE"
-                    android:maxLines="1"
-                    android:textColor="#1D4ED8"
-                    android:textSize="17sp"
+                    android:textSize="34sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/widget_open_home_badge"
-                android:layout_width="wrap_content"
+            <!-- 날짜 + 효도폰 열기 칩 -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_widget_open_chip"
-                android:paddingStart="12dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="8dp"
-                android:text="효도폰 열기"
-                android:textColor="#0F2C67"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextClock
+                    android:id="@+id/widget_date_clock"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:format12Hour="M월 d일 EEEE"
+                    android:format24Hour="M월 d일 EEEE"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:textColor="#1D4ED8"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_open_home_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_widget_open_chip"
+                    android:maxLines="1"
+                    android:paddingStart="10dp"
+                    android:paddingTop="5dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="5dp"
+                    android:singleLine="true"
+                    android:text="효도폰 열기"
+                    android:textColor="#0F2C67"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- 시간 바로 아래 큰 오늘 날씨 (누르면 날씨 새로고침) -->
