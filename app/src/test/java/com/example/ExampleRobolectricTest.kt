@@ -365,4 +365,40 @@ class ExampleRobolectricTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("confirm_open_accessibility_settings").assertIsDisplayed()
     }
+
+    @Test
+    fun `remote support foreground notification enforces immediate behavior ongoing flags and stop action`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        RemoteSupportService.createNotificationChannel(context)
+        val notification = RemoteSupportService.buildRemoteSupportNotification(context, "482915")
+
+        assertEquals(
+            android.app.Notification.CATEGORY_SERVICE,
+            notification.category
+        )
+        assertEquals(
+            android.app.Notification.VISIBILITY_PUBLIC,
+            notification.visibility
+        )
+        assertEquals(
+            RemoteSupportService.CHANNEL_ID,
+            notification.channelId
+        )
+        assertEquals(
+            true,
+            notification.extras.getBoolean(android.app.Notification.EXTRA_SHOW_CHRONOMETER)
+        )
+        assertFalse((notification.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE) == 0)
+        assertEquals(
+            R.drawable.ic_stat_remote_support,
+            notification.smallIcon.resId
+        )
+        assertFalse((notification.flags and android.app.Notification.FLAG_ONGOING_EVENT) == 0)
+        assertEquals(
+            "원격지원 화면 공유 중",
+            notification.extras.getString(android.app.Notification.EXTRA_TITLE)
+        )
+        assertEquals(1, notification.actions.size)
+        assertEquals("지원 종료", notification.actions[0].title.toString())
+    }
 }

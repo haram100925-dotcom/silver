@@ -5,9 +5,12 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -125,6 +128,7 @@ fun RemoteSupportScreen(
     var adRewardCompleted by remember { mutableStateOf(preferences.isPremium) }
     var showRewardedAdDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosureDialog by remember { mutableStateOf(false) }
+    var showNotificationPermissionDialog by remember { mutableStateOf(false) }
     var adSecondsLeft by remember { mutableIntStateOf(3) }
     var isRemoteControlEnabled by remember {
         mutableStateOf(RemoteControlAccessibilityService.isServiceEnabled(context))
@@ -174,8 +178,12 @@ fun RemoteSupportScreen(
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { _ ->
-        launchSystemScreenCapture()
+    ) { isGranted ->
+        if (isGranted) {
+            launchSystemScreenCapture()
+        } else {
+            showNotificationPermissionDialog = true
+        }
     }
 
     fun requestScreenSharingWithNotificationCheck() {
@@ -668,7 +676,7 @@ fun RemoteSupportScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "내 스마트폰 화면을 자녀에게 보여주는 것에 동의합니다. (상단 알림과 빨간 종료 버튼으로 언제든 중단 가능)",
+                                        text = "내 스마트폰 화면을 자녀에게 실시간으로 공유하는 것에 동의합니다.\n• 공유 중에는 상단 알림창에 '원격지원 화면 공유 중' 알림이 즉시 고정 표시되며, 알림의 [지원 종료] 또는 아래 빨간 버튼으로 언제든 중단할 수 있습니다.",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
@@ -878,6 +886,54 @@ fun RemoteSupportScreen(
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
                     Text("동의 안 함")
+                }
+            }
+        )
+    }
+
+    if (showNotificationPermissionDialog) {
+        AlertDialog(
+            onDismissRequest = { showNotificationPermissionDialog = false },
+            title = {
+                Text("화면 공유 상단 알림 허용 필요", style = MaterialTheme.typography.titleLarge)
+            },
+            text = {
+                Text(
+                    text = "원격지원으로 화면을 공유하는 동안 부모님이 진행 상태를 바로 확인하고 언제든 종료할 수 있도록 상단 알림을 반드시 표시해야 합니다.\n\n'알림 설정 열기'를 눌러 알림을 허용한 뒤 화면 공유를 다시 시작해 주세요.",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showNotificationPermissionDialog = false
+                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        runCatching {
+                            context.startActivity(intent)
+                        }.onFailure {
+                            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.fromParts("package", context.packageName, null)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            runCatching { context.startActivity(fallback) }
+                        }
+                    },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("open_notification_settings_button")
+                ) {
+                    Text("알림 설정 열기")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showNotificationPermissionDialog = false },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Text("닫기")
                 }
             }
         )
