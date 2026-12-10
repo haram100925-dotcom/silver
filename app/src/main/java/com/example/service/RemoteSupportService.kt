@@ -391,47 +391,11 @@ class RemoteSupportService : Service() {
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                getString(R.string.remote_support_channel_name),
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = getString(R.string.remote_support_channel_desc)
-            }
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.createNotificationChannel(channel)
-        }
+        createNotificationChannel(this)
     }
 
     private fun buildNotification(code: String): Notification {
-        val openAppIntent = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val stopIntent = PendingIntent.getService(
-            this,
-            1,
-            Intent(this, RemoteSupportService::class.java).apply {
-                action = ACTION_STOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(getString(R.string.remote_support_notif_title))
-            .setContentText("연결 코드: $code · ${getString(R.string.remote_support_notif_text)}")
-            .setOngoing(true)
-            .setContentIntent(openAppIntent)
-            .addAction(0, getString(R.string.remote_support_stop), stopIntent)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .build()
+        return buildRemoteSupportNotification(this, code)
     }
 
     companion object {
@@ -442,7 +406,7 @@ class RemoteSupportService : Service() {
         const val EXTRA_RESULT_DATA = "extra_result_data"
         const val REMOTE_VIEWER_BASE_URL = "https://cronya.pe.kr/silver/view.html"
         const val REMOTE_API_URL = "https://cronya.pe.kr/silver/remote_api.php"
-        private const val CHANNEL_ID = "remote_support_channel"
+        internal const val CHANNEL_ID = "remote_support_channel"
         private const val NOTIFICATION_ID = 4102
         private const val FRAME_INTERVAL_MS = 650L
         private const val JPEG_QUALITY = 55
@@ -453,6 +417,61 @@ class RemoteSupportService : Service() {
         fun buildViewerUrl(code: String): String {
             val clean = code.filter { it.isDigit() }.take(6)
             return "$REMOTE_VIEWER_BASE_URL?code=$clean"
+        }
+
+        internal fun createNotificationChannel(context: Context) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    CHANNEL_ID,
+                    context.getString(R.string.remote_support_channel_name),
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = context.getString(R.string.remote_support_channel_desc)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                }
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                nm.createNotificationChannel(channel)
+            }
+        }
+
+        internal fun buildRemoteSupportNotification(context: Context, code: String): Notification {
+            val openAppIntent = PendingIntent.getActivity(
+                context,
+                0,
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val stopIntent = PendingIntent.getService(
+                context,
+                1,
+                Intent(context, RemoteSupportService::class.java).apply {
+                    action = ACTION_STOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            return NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_remote_support)
+                .setContentTitle(context.getString(R.string.remote_support_notif_title))
+                .setContentText("연결 코드: $code · ${context.getString(R.string.remote_support_notif_text)}")
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setCategory(NotificationCompat.CATEGORY_SERVICE)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+                .setContentIntent(openAppIntent)
+                .addAction(
+                    R.drawable.ic_stat_remote_support,
+                    context.getString(R.string.remote_support_stop),
+                    stopIntent
+                )
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .build()
         }
 
         fun startService(context: Context, code: String, resultCode: Int, data: Intent) {
