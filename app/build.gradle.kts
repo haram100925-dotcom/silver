@@ -20,6 +20,18 @@ android {
     versionName = "1.0.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    val adMobAppId = listOf(rootProject.file(".env"), rootProject.file(".env.example"))
+      .firstNotNullOfOrNull { envFile ->
+        if (!envFile.exists()) null
+        else envFile.readLines()
+          .map { it.trim() }
+          .firstOrNull { !it.startsWith("#") && it.startsWith("ADMOB_APP_ID=") }
+          ?.substringAfter("ADMOB_APP_ID=")
+          ?.trim()
+          ?.removeSurrounding("\"")
+          ?.takeIf { it.isNotEmpty() }
+      } ?: "ca-app-pub-3940256099942544~3347511713"
+    manifestPlaceholders["ADMOB_APP_ID"] = adMobAppId
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -124,6 +136,7 @@ dependencies {
   // implementation(libs.logging.interceptor)
   // implementation(libs.moshi.kotlin)
   implementation(libs.okhttp)
+  implementation(libs.play.services.ads)
   // implementation(libs.play.services.location)
   // implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)

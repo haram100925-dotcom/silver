@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -28,6 +27,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,12 +43,9 @@ import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -58,9 +55,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,6 +84,7 @@ import com.example.data.preferences.UserPreferences
 import com.example.service.RemoteSupportSessionState
 import com.example.ui.components.ActiveRemoteSupportBanner
 import com.example.ui.components.AdBannerFooter
+import com.example.ui.components.rememberWidgetPinTrigger
 import com.example.ui.theme.HelpCtaDarkText
 import com.example.ui.theme.HelpCtaGoldEnd
 import com.example.ui.theme.HelpCtaGoldStart
@@ -150,14 +146,18 @@ fun HomeScreen(
     onOpenEssentialApps: () -> Unit,
     onOpenRemoteSupport: () -> Unit,
     onOpenEmergency: () -> Unit,
-    onOpenDisplaySettings: () -> Unit,
-    onOpenPremium: () -> Unit
+    onOpenDisplaySettings: () -> Unit
 ) {
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val scrollState = rememberScrollState()
     val themeConfig = LocalSeniorThemeConfig.current
-    var showWidgetGuideDialog by remember { mutableStateOf(false) }
     val activeWidgetCount by SeniorHomeWidgetProvider.activeWidgetCount.collectAsStateWithLifecycle()
+    val isLgLauncher = remember(context) { SeniorHomeWidgetProvider.isLgStockLauncher(context) }
+    val triggerWidgetPin = rememberWidgetPinTrigger(
+        topGuardians = topGuardians,
+        preferences = preferences
+    )
 
     LaunchedEffect(Unit) {
         SeniorHomeWidgetProvider.refreshActiveWidgetCount(context)
@@ -279,7 +279,7 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 760.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(scrollState),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Full-bleed Top Background Hero Banner (like mockup)
@@ -345,81 +345,29 @@ fun HomeScreen(
                     HomeWidgetPinCard(
                         isHighContrast = themeConfig.isHighContrast,
                         activeWidgetCount = activeWidgetCount,
-                        onClick = {
-                            val pinned = SeniorHomeWidgetProvider.requestPinWidget(
-                                context = context,
-                                topGuardians = topGuardians,
-                                highContrast = preferences.highContrastMode,
-                                weatherEmoji = preferences.widgetWeatherEmoji,
-                                weatherSummary = preferences.widgetWeatherSummary,
-                                weatherShort = preferences.widgetWeatherShort
-                            )
-                            if (pinned) {
-                                Toast.makeText(
-                                    context,
-                                    "팝업에서 '추가'를 누르면 바탕화면에 바로 적용됩니다.",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } else {
-                                showWidgetGuideDialog = true
-                            }
-                        }
+                        isLgLauncher = isLgLauncher,
+                        onClick = triggerWidgetPin
                     )
 
-                    // Free-tier non-intrusive ad footer (hidden if Premium or sharing)
+                    // App-only bottom strip AdMob banner (hidden during active remote sharing)
                     AdBannerFooter(
-                        isPremium = preferences.isPremium,
-                        isEmergencyOrActiveRemote = remoteSessionState.isSharing,
-                        onUpgradeClick = onOpenPremium
+                        isEmergencyOrActiveRemote = remoteSessionState.isSharing
                     )
                 }
             }
-        }
-    }
 
-    if (showWidgetGuideDialog) {
-        val guideMessage = if (SeniorHomeWidgetProvider.isLgDevice()) {
-            "LG 스마트폰 기본 홈 화면에서는 보안/런처 정책상 앱 안에서 위젯 자동 추가가 지원되지 않습니다.\n\n" +
-                "1. 아래 '홈 화면으로 이동'을 누르세요.\n" +
-                "2. 바탕화면 빈 곳을 2초간 길게 누르세요.\n" +
-                "3. 아래 '위젯' → '노인 필수 앱(4×4)'을 찾아 바탕화면으로 끌어다 놓아주세요.\n" +
-                "(참고: '이지홈' 모드에서는 일반 홈으로 전환해야 위젯이 보입니다.)"
-        } else {
-            "이 스마트폰 런처에서는 앱 안에서 자동 고정이 제한되어 있습니다.\n\n" +
-                "1. 아래 '홈 화면으로 이동'을 누르세요.\n" +
-                "2. 바탕화면 빈 곳을 길게 누르고 '위젯' → '노인 필수 앱'을 선택해 놓아주세요."
-        }
-        AlertDialog(
-            onDismissRequest = { showWidgetGuideDialog = false },
-            title = {
-                Text("바탕화면에 위젯 적용하기", style = MaterialTheme.typography.titleLarge)
-            },
-            text = {
-                Text(
-                    text = guideMessage,
-                    style = MaterialTheme.typography.bodyLarge
+            if (scrollState.value > 20) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsTopHeight(WindowInsets.statusBars)
+                        .background(
+                            if (themeConfig.isHighContrast) Color.White
+                            else Color(0xEAF4FAFF)
+                        )
                 )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showWidgetGuideDialog = false
-                        SeniorHomeWidgetProvider.openDeviceHomeScreen(context)
-                    },
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                ) {
-                    Text("홈 화면으로 이동")
-                }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = { showWidgetGuideDialog = false },
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                ) {
-                    Text("닫기")
-                }
             }
-        )
+        }
     }
 }
 
@@ -427,6 +375,7 @@ fun HomeScreen(
 private fun HomeWidgetPinCard(
     isHighContrast: Boolean,
     activeWidgetCount: Int,
+    isLgLauncher: Boolean,
     onClick: () -> Unit
 ) {
     val isActive = activeWidgetCount > 0
@@ -472,6 +421,8 @@ private fun HomeWidgetPinCard(
                 Text(
                     text = if (isActive) {
                         "바탕화면 위젯 적용됨 (${activeWidgetCount}개)"
+                    } else if (isLgLauncher) {
+                        "바탕화면에 4×4 초대형 위젯 추가하기"
                     } else {
                         "바탕화면에 4×4 초대형 위젯 바로 적용하기"
                     },
@@ -486,9 +437,11 @@ private fun HomeWidgetPinCard(
                 )
                 Text(
                     text = if (isActive) {
-                        "길게 눌러 크기 조절 · 날씨·6개 버튼 작동 중"
+                        if (isLgLauncher) "바탕화면으로 이동해 배치 · 길게 눌러 크기 조절"
+                        else "길게 눌러 크기 조절 · 날씨·6개 버튼 작동 중"
                     } else {
-                        "시계·날씨 · 보호자2 · 119 · 손전등 · 필수앱 · AI"
+                        if (isLgLauncher) "눌러서 LG 바탕화면 위젯 추가 방법 보기"
+                        else "시계·날씨 · 보호자2 · 119 · 손전등 · 필수앱 · AI"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

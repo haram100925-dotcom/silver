@@ -70,7 +70,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.SubcomposeAsyncImage
-import com.example.data.preferences.UserPreferences
 import com.example.data.repository.EssentialAppInfo
 import com.example.service.RemoteSupportSessionState
 import com.example.ui.components.AdBannerFooter
@@ -85,7 +84,6 @@ fun EssentialAppsScreen(
     recommendedApps: List<EssentialAppInfo>,
     isRefreshing: Boolean,
     syncSourceLabel: String,
-    preferences: UserPreferences,
     remoteSessionState: RemoteSupportSessionState,
     isSpeaking: Boolean,
     onRefreshApps: () -> Unit,
@@ -95,7 +93,6 @@ fun EssentialAppsScreen(
     onRemoveCustomApp: (String) -> Unit,
     onMoveApp: (String, Int) -> Unit,
     onReadAloud: (String) -> Unit,
-    onOpenPremium: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -350,9 +347,7 @@ fun EssentialAppsScreen(
                 item {
                     Spacer(modifier = Modifier.height(4.dp))
                     AdBannerFooter(
-                        isPremium = preferences.isPremium,
-                        isEmergencyOrActiveRemote = remoteSessionState.isSharing,
-                        onUpgradeClick = onOpenPremium
+                        isEmergencyOrActiveRemote = remoteSessionState.isSharing
                     )
                 }
             }

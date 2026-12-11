@@ -43,7 +43,7 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
                 updateAllWidgets(context)
                 Toast.makeText(
                     context,
-                    "바탕화면에 효도폰 위젯이 바로 적용되었습니다!",
+                    "바탕화면에 노인 필수 앱 위젯이 바로 적용되었습니다!",
                     Toast.LENGTH_LONG
                 ).show()
                 openDeviceHomeScreen(context)
@@ -562,10 +562,36 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
             Build.MANUFACTURER.equals("LGE", ignoreCase = true) ||
                 Build.BRAND.equals("lge", ignoreCase = true)
 
+        fun getDefaultLauncherPackage(context: Context): String? {
+            val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+            }
+            val resolveInfo = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    context.packageManager.resolveActivity(
+                        homeIntent,
+                        PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong())
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    context.packageManager.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+                }
+            }.getOrNull()
+            return resolveInfo?.activityInfo?.packageName
+        }
+
+        fun isLgStockLauncher(context: Context): Boolean {
+            val launcherPkg = getDefaultLauncherPackage(context)
+            if (!launcherPkg.isNullOrBlank() && launcherPkg != "android") {
+                return launcherPkg.startsWith("com.lge.", ignoreCase = true)
+            }
+            return isLgDevice()
+        }
+
         fun isPinSupported(context: Context): Boolean {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
-            // LG Oreo stock launcher throws ClassCastException in AddItemActivity when pinning programmatically
-            if (isLgDevice() && Build.VERSION.SDK_INT <= Build.VERSION_CODES.O_MR1) return false
+            // LG stock launcher (com.lge.launcher3 / AddItemActivity) silently fails or throws ClassCastException across Android 8-13
+            if (isLgStockLauncher(context)) return false
             val manager = AppWidgetManager.getInstance(context)
             return runCatching { manager.isRequestPinAppWidgetSupported }.getOrDefault(false)
         }
