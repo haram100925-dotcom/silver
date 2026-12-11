@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>효도폰 원격지원 화면 보기 및 제어</title>
+  <title>노인 필수 앱 · 가족 원격지원 뷰어</title>
+  <script src="./adsense-config.js"></script>
   <style>
     :root {
       --bg: #f4f8fc;
@@ -23,9 +24,9 @@
       color: var(--text);
     }
     .container {
-      max-width: 680px;
+      max-width: 720px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 16px 16px 28px;
     }
     .header {
       background: linear-gradient(135deg, #0e6655, #145348);
@@ -36,12 +37,13 @@
     }
     .header h1 {
       margin: 0 0 6px;
-      font-size: 22px;
+      font-size: 21px;
     }
     .header p {
       margin: 0;
       font-size: 14px;
       opacity: 0.92;
+      line-height: 1.45;
     }
     .card {
       background: var(--card);
@@ -77,7 +79,7 @@
       cursor: pointer;
     }
     button:disabled {
-      opacity: 0.45;
+      opacity: 0.48;
       cursor: not-allowed;
     }
     .btn-primary {
@@ -102,6 +104,123 @@
     }
     .btn-nav:active {
       background: #dbeafe;
+    }
+    .ad-banner-wrap {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 10px 12px 12px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .ad-banner-wrap--bottom {
+      margin-top: 16px;
+      margin-bottom: 14px;
+    }
+    .ad-label {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      background: #f1f5f9;
+      border-radius: 999px;
+      padding: 2px 9px;
+      margin-bottom: 8px;
+      letter-spacing: 0.4px;
+    }
+    .ad-slot-box {
+      width: 100%;
+      min-height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .ad-slot-box--rect {
+      min-height: 250px;
+    }
+    .ad-placeholder-note {
+      width: 100%;
+      padding: 18px 14px;
+      border-radius: 12px;
+      border: 1.5px dashed #cbd5e1;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .ad-placeholder-note strong {
+      color: #0f172a;
+    }
+    .entry-card {
+      border: 2px solid #99f6e4;
+      background: #ffffff;
+    }
+    .entry-pill {
+      display: inline-block;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #ccfbf1;
+      color: #0f766e;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .entry-title {
+      margin: 0 0 8px;
+      font-size: 20px;
+      color: #0f172a;
+    }
+    .entry-desc {
+      margin: 0 0 12px;
+      font-size: 14px;
+      color: #334155;
+      line-height: 1.55;
+    }
+    .entry-tips {
+      margin: 0 0 14px;
+      padding: 12px 14px 12px 28px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.6;
+    }
+    .entry-ad-frame {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px 12px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .ad-progress-track {
+      width: 100%;
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .ad-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #0e6655;
+      transition: width 0.25s linear;
+    }
+    .entry-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn-enter-viewer {
+      width: 100%;
+      padding: 15px 16px;
+      font-size: 16px;
+      border-radius: 14px;
+      background: #0e6655;
+      color: #ffffff;
     }
     .badges {
       display: flex;
@@ -152,7 +271,7 @@
     .viewer-box {
       background: #0f172a;
       border-radius: 16px;
-      min-height: 420px;
+      min-height: 400px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -161,7 +280,7 @@
     }
     .viewer-box img {
       max-width: 100%;
-      max-height: 75vh;
+      max-height: 74vh;
       object-fit: contain;
       display: block;
       user-select: none;
@@ -207,114 +326,75 @@
       min-height: 18px;
       text-align: center;
     }
-    .ad-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.86);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 9999;
-    }
-    .ad-overlay.open {
-      display: flex;
-    }
-    .ad-modal {
-      width: 100%;
-      max-width: 440px;
-      background: #ffffff;
-      border-radius: 22px;
-      padding: 20px;
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+    .footer {
       text-align: center;
-    }
-    .ad-badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #fef3c7;
-      color: #92400e;
-      font-size: 12px;
-      font-weight: 800;
-      margin-bottom: 10px;
-    }
-    .ad-modal h2 {
-      margin: 0 0 6px;
-      font-size: 20px;
-      color: #0f172a;
-    }
-    .ad-modal p {
-      margin: 0 0 14px;
-      font-size: 14px;
-      color: #4b5563;
-      line-height: 1.45;
-    }
-    .ad-slot {
-      min-height: 250px;
-      border-radius: 16px;
-      border: 1.5px dashed #cbd5e1;
-      background: linear-gradient(135deg, #f8fafc, #eff6ff);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      margin-bottom: 14px;
-      overflow: hidden;
-    }
-    .ad-slot-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: #1e3a8a;
-      margin-bottom: 6px;
-    }
-    .ad-slot-desc {
       font-size: 13px;
-      color: #475569;
-      line-height: 1.5;
+      color: #64748b;
+      padding-top: 6px;
+      line-height: 1.6;
     }
-    .ad-progress-track {
-      width: 100%;
-      height: 6px;
-      background: #e2e8f0;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-bottom: 12px;
+    .footer a {
+      color: #0e6655;
+      font-weight: 700;
+      text-decoration: none;
     }
-    .ad-progress-fill {
-      height: 100%;
-      width: 0%;
-      background: #0e6655;
-      transition: width 0.3s linear;
-    }
-    .btn-enter-viewer {
-      width: 100%;
-      padding: 14px 16px;
-      font-size: 16px;
-      border-radius: 14px;
-      background: #0e6655;
-      color: #ffffff;
+    .footer a:hover {
+      text-decoration: underline;
     }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <h1>효도폰 가족 원격지원 뷰어</h1>
-      <p>부모님 스마트폰 화면을 보고, 원격 제어 켜기 시 직접 화면을 터치·조작할 수 있습니다.</p>
+      <h1>노인 필수 앱 · 가족 원격지원 뷰어</h1>
+      <p>부모님 스마트폰 화면을 실시간으로 확인하고, 원격 터치 제어가 켜져 있으면 직접 눌러 도와드릴 수 있습니다.</p>
     </div>
 
-    <div class="card">
+    <!-- 상단 Google AdSense 배너 -->
+    <div id="topAdWrap" class="ad-banner-wrap" style="display:none;">
+      <div class="ad-label">AD · 안내</div>
+      <div id="topAdSlot" class="ad-slot-box"></div>
+    </div>
+
+    <!-- 연결 코드 입력 카드 -->
+    <div id="codeCard" class="card">
       <div class="row">
-        <input id="codeInput" type="text" inputmode="numeric" maxlength="6" placeholder="6자리 코드" />
+        <input id="codeInput" type="text" inputmode="numeric" maxlength="6" placeholder="6자리 코드" aria-label="6자리 원격지원 연결 코드" />
         <button id="connectBtn" class="btn-primary">화면 연결</button>
         <button id="pauseBtn" class="btn-secondary" style="display:none;">일시정지</button>
       </div>
     </div>
 
-    <div class="card">
+    <!-- 입장 전 안내 카드 (인라인 흐름 배치 + 직사각형 AdSense 광고) -->
+    <div id="entryGateCard" class="card entry-card" style="display:none;">
+      <div id="entryCodePill" class="entry-pill">연결 코드 확인됨</div>
+      <h2 class="entry-title">부모님 원격지원 화면 연결 안내</h2>
+      <p class="entry-desc">
+        아래 안내를 확인하신 뒤 <strong>부모님 화면 연결하기</strong> 버튼을 눌러 실시간 원격지원을 시작하세요.
+      </p>
+      <ul class="entry-tips">
+        <li>부모님 앱에서 <strong>화면 공유</strong>를 유지하고 있을 때만 실시간 화면이 보입니다.</li>
+        <li>부모님 폰에서 <strong>원격 터치 보조</strong>를 켠 경우에만 화면 터치·스크롤 제어가 가능합니다.</li>
+        <li>부모님은 상단 알림창의 <strong>[지원 종료]</strong> 또는 앱 내 빨간 버튼으로 언제든 공유를 끊을 수 있습니다.</li>
+      </ul>
+
+      <div id="entryAdWrap" class="entry-ad-frame" style="display:none;">
+        <div class="ad-label">AD · 무료 원격지원 후원 광고</div>
+        <div id="entryAdSlot" class="ad-slot-box ad-slot-box--rect"></div>
+      </div>
+
+      <div class="ad-progress-track">
+        <div id="adProgressFill" class="ad-progress-fill"></div>
+      </div>
+
+      <div class="entry-actions">
+        <button id="enterViewerBtn" class="btn-enter-viewer" disabled>5초 후 부모님 화면 연결하기</button>
+        <button id="cancelEntryBtn" class="btn-secondary" type="button">다른 6자리 코드 입력하기</button>
+      </div>
+    </div>
+
+    <!-- 실시간 원격지원 뷰어 카드 -->
+    <div id="viewerCard" class="card">
       <div class="badges">
         <div id="statusBadge" class="status-pill">연결 코드를 입력하거나 링크로 접속해 주세요</div>
         <div id="ctrlBadge" class="status-pill" style="display:none;">제어 상태 확인 중</div>
@@ -348,37 +428,33 @@
         <div id="cmdFeedback" class="cmd-feedback"></div>
       </div>
     </div>
-  </div>
 
-  <!-- 자녀·보호자 접속 시 먼저 표시되는 전면 광고 게이트 -->
-  <div id="adGateOverlay" class="ad-overlay" role="dialog" aria-modal="true" aria-labelledby="adGateTitle">
-    <div class="ad-modal">
-      <div class="ad-badge">AD · 무료 가족 원격지원</div>
-      <h2 id="adGateTitle">부모님 화면 연결 준비 중입니다</h2>
-      <p>잠시 후 실시간 원격지원 화면으로 이동합니다.</p>
+    <!-- 하단 Google AdSense 배너 -->
+    <div id="bottomAdWrap" class="ad-banner-wrap ad-banner-wrap--bottom" style="display:none;">
+      <div class="ad-label">AD · 안내</div>
+      <div id="bottomAdSlot" class="ad-slot-box"></div>
+    </div>
 
-      <!-- 광고 스크립트(Google AdSense / 카카오 애드핏 등)를 아래 #webAdSlot 내부에 삽입할 수 있습니다 -->
-      <div id="webAdSlot" class="ad-slot">
-        <div class="ad-slot-title">효도폰 무료 원격지원 후원 안내</div>
-        <div class="ad-slot-desc">
-          어르신은 광고 없이 바로 원격지원을 시작하고,<br />
-          보호자 웹 뷰어 접속 시 5초 안내 후 화면에 입장합니다.<br />
-          (이 영역에 AdSense / 애드핏 배너 코드를 넣을 수 있습니다)
-        </div>
-      </div>
-
-      <div class="ad-progress-track">
-        <div id="adProgressFill" class="ad-progress-fill"></div>
-      </div>
-      <button id="enterViewerBtn" class="btn-enter-viewer" disabled>5초 후 부모님 화면 보기</button>
+    <div class="footer">
+      노인 필수 앱 가족 원격지원 · <a href="./privacy.html">개인정보처리방침 및 광고 쿠키 안내</a>
     </div>
   </div>
 
   <script>
     const API_URL = "./remote_api.php";
+    const AD_CONFIG = window.SILVER_ADSENSE_CONFIG || { enabled: false };
+
     const codeInput = document.getElementById("codeInput");
     const connectBtn = document.getElementById("connectBtn");
     const pauseBtn = document.getElementById("pauseBtn");
+    const entryGateCard = document.getElementById("entryGateCard");
+    const entryCodePill = document.getElementById("entryCodePill");
+    const entryAdWrap = document.getElementById("entryAdWrap");
+    const adProgressFill = document.getElementById("adProgressFill");
+    const enterViewerBtn = document.getElementById("enterViewerBtn");
+    const cancelEntryBtn = document.getElementById("cancelEntryBtn");
+
+    const viewerCard = document.getElementById("viewerCard");
     const statusBadge = document.getElementById("statusBadge");
     const ctrlBadge = document.getElementById("ctrlBadge");
     const ctrlBar = document.getElementById("ctrlBar");
@@ -389,20 +465,92 @@
     const placeholder = document.getElementById("placeholder");
     const navControls = document.getElementById("navControls");
     const cmdFeedback = document.getElementById("cmdFeedback");
-    const adGateOverlay = document.getElementById("adGateOverlay");
-    const adProgressFill = document.getElementById("adProgressFill");
-    const enterViewerBtn = document.getElementById("enterViewerBtn");
 
     let activeCode = "";
     let pendingCode = "";
     let adCountdownTimer = null;
-    let adGateCompleted = false;
+    let entryGateCompleted = false;
     let pollTimer = null;
     let isPaused = false;
     let currentBlobUrl = null;
     let ctrlAvailable = false;
     let ctrlModeActive = true;
     let pointerDownInfo = null;
+
+    let adScriptLoaded = false;
+    const mountedAdSlots = new Set();
+
+    function isValidPublisherId(id) {
+      return typeof id === "string" && /^ca-pub-\d{16}$/.test(id.trim());
+    }
+
+    function isValidSlotId(slotId) {
+      return typeof slotId === "string" && /^\d{8,14}$/.test(slotId.trim());
+    }
+
+    function ensureAdSenseScript() {
+      if (adScriptLoaded) return true;
+      if (!AD_CONFIG.enabled || !isValidPublisherId(AD_CONFIG.publisherId)) {
+        return false;
+      }
+      const script = document.createElement("script");
+      script.async = true;
+      script.crossOrigin = "anonymous";
+      script.src =
+        "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" +
+        encodeURIComponent(AD_CONFIG.publisherId.trim());
+      document.head.appendChild(script);
+      adScriptLoaded = true;
+      return true;
+    }
+
+    function mountAdSlot(wrapId, containerId, slotKey, format, hintText) {
+      const wrap = document.getElementById(wrapId);
+      const container = document.getElementById(containerId);
+      if (!wrap || !container) return;
+
+      if (!AD_CONFIG.enabled) {
+        wrap.style.display = "none";
+        return;
+      }
+
+      wrap.style.display = "block";
+      if (mountedAdSlots.has(containerId)) return;
+
+      const publisherId = (AD_CONFIG.publisherId || "").trim();
+      const slotId = (AD_CONFIG.slots && AD_CONFIG.slots[slotKey] ? String(AD_CONFIG.slots[slotKey]) : "").trim();
+
+      if (ensureAdSenseScript() && isValidSlotId(slotId)) {
+        container.innerHTML = "";
+        const ins = document.createElement("ins");
+        ins.className = "adsbygoogle";
+        ins.style.display = "block";
+        ins.style.width = "100%";
+        ins.setAttribute("data-ad-client", publisherId);
+        ins.setAttribute("data-ad-slot", slotId);
+        ins.setAttribute("data-ad-format", format || "auto");
+        ins.setAttribute("data-full-width-responsive", "true");
+        container.appendChild(ins);
+
+        try {
+          (window.adsbygoogle = window.adsbygoogle || []).push({});
+        } catch (err) {
+          console.warn("AdSense push 대기:", err);
+        }
+        mountedAdSlots.add(containerId);
+      } else {
+        container.innerHTML =
+          '<div class="ad-placeholder-note">' +
+          "<strong>Google 애드센스 광고 슬롯 (" + hintText + ")</strong><br />" +
+          "함께 제공된 <code>adsense-config.js</code>에 본인 게시자 ID(<code>ca-pub-...</code>)와 슬롯 ID를 입력하면 실제 광고가 표시됩니다." +
+          "</div>";
+      }
+    }
+
+    function initPersistentBanners() {
+      mountAdSlot("topAdWrap", "topAdSlot", "topBanner", "auto", "상단 반응형 배너");
+      mountAdSlot("bottomAdWrap", "bottomAdSlot", "bottomBanner", "auto", "하단 반응형 배너");
+    }
 
     function setStatus(text, type) {
       statusBadge.textContent = text;
@@ -618,69 +766,105 @@
       });
     });
 
-    function openAdGateAndConnect(code) {
+    function openEntryGateAndConnect(code) {
       const clean = code.replace(/\D/g, "").slice(0, 6);
       if (clean.length !== 6) {
         alert("6자리 연결 코드를 정확히 입력해 주세요.");
         return;
       }
       codeInput.value = clean;
-      if (adGateCompleted) {
+      if (entryGateCompleted) {
+        entryGateCard.style.display = "none";
+        viewerCard.style.display = "block";
         startPolling(clean);
         return;
       }
+
       pendingCode = clean;
+      entryCodePill.textContent = `연결 코드 ${clean} 확인됨`;
+      entryGateCard.style.display = "block";
+      viewerCard.style.display = "none";
+
+      // 입장 카드가 실제 화면에 보인 상태에서 AdSense 슬롯을 초기화해야 width=0 오류를 방지합니다.
+      mountAdSlot("entryAdWrap", "entryAdSlot", "entryCard", "auto", "입장 안내 광고");
+
       if (adCountdownTimer) {
         clearInterval(adCountdownTimer);
         adCountdownTimer = null;
       }
-      const totalSeconds = 5;
-      let secondsLeft = totalSeconds;
-      adOverlayUpdate(secondsLeft, totalSeconds);
-      adGateOverlay.classList.add("open");
 
-      adCountdownTimer = setInterval(() => {
-        secondsLeft -= 1;
-        adOverlayUpdate(Math.max(0, secondsLeft), totalSeconds);
-        if (secondsLeft <= 0) {
-          clearInterval(adCountdownTimer);
-          adCountdownTimer = null;
-        }
-      }, 1000);
+      const configuredDelay = Number(AD_CONFIG.entryDelaySeconds);
+      const totalSeconds = Number.isFinite(configuredDelay) && configuredDelay >= 0
+        ? Math.min(10, Math.floor(configuredDelay))
+        : 5;
+      let secondsLeft = totalSeconds;
+      updateEntryButtonState(secondsLeft, totalSeconds);
+
+      if (totalSeconds > 0) {
+        adCountdownTimer = setInterval(() => {
+          secondsLeft -= 1;
+          updateEntryButtonState(Math.max(0, secondsLeft), totalSeconds);
+          if (secondsLeft <= 0) {
+            clearInterval(adCountdownTimer);
+            adCountdownTimer = null;
+          }
+        }, 1000);
+      }
     }
 
-    function adOverlayUpdate(secondsLeft, totalSeconds) {
-      const pct = Math.min(100, Math.round(((totalSeconds - secondsLeft) / totalSeconds) * 100));
+    function updateEntryButtonState(secondsLeft, totalSeconds) {
+      const pct = totalSeconds === 0
+        ? 100
+        : Math.min(100, Math.round(((totalSeconds - secondsLeft) / totalSeconds) * 100));
       adProgressFill.style.width = `${pct}%`;
       if (secondsLeft > 0) {
         enterViewerBtn.disabled = true;
-        enterViewerBtn.textContent = `${secondsLeft}초 후 부모님 화면 보기`;
+        enterViewerBtn.textContent = `${secondsLeft}초 후 부모님 화면 연결하기`;
       } else {
         enterViewerBtn.disabled = false;
-        enterViewerBtn.textContent = "광고 닫고 부모님 화면 보기 →";
+        enterViewerBtn.textContent = "부모님 화면 연결하기 →";
       }
     }
 
     enterViewerBtn.addEventListener("click", () => {
       if (enterViewerBtn.disabled) return;
-      adGateCompleted = true;
-      adGateOverlay.classList.remove("open");
+      entryGateCompleted = true;
+      entryGateCard.style.display = "none";
+      viewerCard.style.display = "block";
       if (pendingCode) {
+        // 해시 전환을 통해 애드센스 자동 전면 광고(Vignette)가 동작할 수 있는 안전한 전환 이벤트를 만듭니다.
+        try {
+          window.location.hash = `viewer-${pendingCode}`;
+        } catch (_) {}
         startPolling(pendingCode);
       }
     });
 
-    connectBtn.addEventListener("click", () => openAdGateAndConnect(codeInput.value));
+    cancelEntryBtn.addEventListener("click", () => {
+      if (adCountdownTimer) {
+        clearInterval(adCountdownTimer);
+        adCountdownTimer = null;
+      }
+      pendingCode = "";
+      entryGateCard.style.display = "none";
+      viewerCard.style.display = "block";
+      codeInput.focus();
+      codeInput.select();
+    });
+
+    connectBtn.addEventListener("click", () => openEntryGateAndConnect(codeInput.value));
     pauseBtn.addEventListener("click", () => {
       isPaused = !isPaused;
       pauseBtn.textContent = isPaused ? "다시 보기" : "일시정지";
       if (!isPaused) fetchFrame();
     });
 
+    initPersistentBanners();
+
     const params = new URLSearchParams(window.location.search);
     const urlCode = params.get("code");
     if (urlCode) {
-      openAdGateAndConnect(urlCode);
+      openEntryGateAndConnect(urlCode);
     }
   </script>
 </body>

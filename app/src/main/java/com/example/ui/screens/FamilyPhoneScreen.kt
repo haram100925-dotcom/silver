@@ -126,6 +126,32 @@ fun FamilyPhoneScreen(
         }
     }
 
+    fun openManualAddDialog() {
+        editingContact = null
+        draftName = ""
+        draftRelation = "아들"
+        draftPhone = ""
+        draftPrimary = contacts.isEmpty()
+        showEditorDialog = true
+    }
+
+    fun launchPhoneContactsPicker() {
+        val pickIntent = android.content.Intent(
+            android.content.Intent.ACTION_PICK,
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+        )
+        runCatching {
+            contactPickerLauncher.launch(pickIntent)
+        }.onFailure {
+            android.widget.Toast.makeText(
+                context,
+                "주소록 앱을 열 수 없어 직접 입력 창을 엽니다.",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+            openManualAddDialog()
+        }
+    }
+
     fun initiateCall(number: String) {
         val hasPerm = ContextCompat.checkSelfPermission(
             context,
@@ -156,21 +182,14 @@ fun FamilyPhoneScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = {
-                    editingContact = null
-                    draftName = ""
-                    draftRelation = "아들"
-                    draftPhone = ""
-                    draftPrimary = contacts.isEmpty()
-                    showEditorDialog = true
-                },
+                onClick = { launchPhoneContactsPicker() },
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .testTag("add_family_contact_fab"),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = Color.White
             ) {
-                Icon(Icons.Filled.Add, contentDescription = "가족 연락처 추가")
+                Icon(Icons.Filled.Add, contentDescription = "휴대폰 주소록에서 가족 불러오기")
             }
         }
     ) { innerPadding ->
@@ -231,25 +250,32 @@ fun FamilyPhoneScreen(
                     }
                 }
 
-                // Import from phone address book button
+                // Primary prominent import from phone address book button
                 item {
-                    OutlinedButton(
-                        onClick = {
-                            val pickIntent = android.content.Intent(
-                                android.content.Intent.ACTION_PICK,
-                                ContactsContract.CommonDataKinds.Phone.CONTENT_URI
-                            )
-                            contactPickerLauncher.launch(pickIntent)
-                        },
+                    Button(
+                        onClick = { launchPhoneContactsPicker() },
                         modifier = Modifier
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
                             .testTag("pick_from_contacts_button"),
-                        shape = MaterialTheme.shapes.medium
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (themeConfig.isHighContrast) Color.Black else MaterialTheme.colorScheme.primary,
+                            contentColor = Color.White
+                        ),
+                        shape = MaterialTheme.shapes.medium,
+                        contentPadding = PaddingValues(vertical = 16.dp),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)
                     ) {
-                        Icon(Icons.Filled.Contacts, contentDescription = null)
+                        Icon(
+                            imageVector = Icons.Filled.Contacts,
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp)
+                        )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("휴대폰 주소록에서 가족 불러오기", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            text = "휴대폰 주소록에서 가족 불러오기",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        )
                     }
                 }
 
@@ -283,24 +309,26 @@ fun FamilyPhoneScreen(
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Button(
-                                    onClick = {
-                                        editingContact = null
-                                        draftName = ""
-                                        draftRelation = "아들"
-                                        draftPhone = ""
-                                        draftPrimary = true
-                                        showEditorDialog = true
-                                    },
+                                OutlinedButton(
+                                    onClick = { openManualAddDialog() },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .minimumInteractiveComponentSize()
                                         .testTag("empty_add_contact_button"),
-                                    shape = MaterialTheme.shapes.medium
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = Color.White,
+                                        contentColor = if (themeConfig.isHighContrast) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
+                                    ),
+                                    border = BorderStroke(
+                                        width = 1.dp,
+                                        color = if (themeConfig.isHighContrast) Color.Black else MaterialTheme.colorScheme.outlineVariant
+                                    ),
+                                    shape = MaterialTheme.shapes.medium,
+                                    contentPadding = PaddingValues(vertical = 12.dp)
                                 ) {
-                                    Icon(Icons.Filled.Add, contentDescription = null)
+                                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("가족 연락처 직접 입력하기", style = MaterialTheme.typography.labelLarge)
+                                    Text("가족 연락처 직접 입력하기", style = MaterialTheme.typography.bodyLarge)
                                 }
                             }
                         }
@@ -327,6 +355,30 @@ fun FamilyPhoneScreen(
                             },
                             onDelete = { onDeleteContact(contact) }
                         )
+                    }
+
+                    item {
+                        OutlinedButton(
+                            onClick = { openManualAddDialog() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .testTag("manual_add_contact_button"),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color.White,
+                                contentColor = if (themeConfig.isHighContrast) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
+                            ),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (themeConfig.isHighContrast) Color.Black else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            shape = MaterialTheme.shapes.medium,
+                            contentPadding = PaddingValues(vertical = 12.dp)
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("가족 연락처 직접 입력하기", style = MaterialTheme.typography.bodyLarge)
+                        }
                     }
                 }
 
