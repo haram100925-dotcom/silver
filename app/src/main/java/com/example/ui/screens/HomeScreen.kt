@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -10,11 +11,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,8 +36,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Call
@@ -53,11 +56,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -149,6 +156,7 @@ fun HomeScreen(
     onOpenDisplaySettings: () -> Unit
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollState = rememberScrollState()
     val themeConfig = LocalSeniorThemeConfig.current
@@ -163,6 +171,18 @@ fun HomeScreen(
         SeniorHomeWidgetProvider.refreshActiveWidgetCount(context)
     }
 
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                SeniorHomeWidgetProvider.refreshActiveWidgetCount(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     LaunchedEffect(statusBannerMessage) {
         if (!statusBannerMessage.isNullOrBlank()) {
             snackbarHostState.showSnackbar(statusBannerMessage)
@@ -172,18 +192,6 @@ fun HomeScreen(
 
     val tiles = remember(preferences.highContrastMode, isTorchOn) {
         listOf(
-            MockupTileItem(
-                title = "돋보기",
-                subtitle = "작은 글씨도 크게",
-                icon = Icons.Filled.Search,
-                cardBg = if (preferences.highContrastMode) Color.White else TileMagnifierBg,
-                borderColor = if (preferences.highContrastMode) Color.Black else TileMagnifierBorder,
-                iconTopColor = Color(0xFF4BA3FF),
-                iconBottomColor = TileMagnifierAccent,
-                chevronColor = TileMagnifierAccent,
-                testTag = "tile_magnifier",
-                onClick = onOpenMagnifier
-            ),
             MockupTileItem(
                 title = "가족 전화",
                 subtitle = "자녀·가족과 통화",
@@ -195,18 +203,6 @@ fun HomeScreen(
                 chevronColor = Color(0xFF15803D),
                 testTag = "tile_family_phone",
                 onClick = onOpenFamilyPhone
-            ),
-            MockupTileItem(
-                title = "필수 앱",
-                subtitle = "카톡·네이버·유튜브",
-                icon = Icons.Filled.CalendarMonth,
-                cardBg = if (preferences.highContrastMode) Color.White else TileAppsBg,
-                borderColor = if (preferences.highContrastMode) Color.Black else TileAppsBorder,
-                iconTopColor = Color(0xFF4ADE80),
-                iconBottomColor = TileAppsAccent,
-                chevronColor = Color(0xFF047857),
-                testTag = "tile_essential_apps",
-                onClick = onOpenEssentialApps
             ),
             MockupTileItem(
                 title = "큰 글씨·소리",
@@ -222,8 +218,20 @@ fun HomeScreen(
                 onClick = onOpenDisplaySettings
             ),
             MockupTileItem(
-                title = "긴급전화 119",
-                subtitle = "119·112·피싱신고",
+                title = "필수 앱",
+                subtitle = "카톡·네이버·유튜브",
+                icon = Icons.Filled.CalendarMonth,
+                cardBg = if (preferences.highContrastMode) Color.White else TileAppsBg,
+                borderColor = if (preferences.highContrastMode) Color.Black else TileAppsBorder,
+                iconTopColor = Color(0xFF4ADE80),
+                iconBottomColor = TileAppsAccent,
+                chevronColor = Color(0xFF047857),
+                testTag = "tile_essential_apps",
+                onClick = onOpenEssentialApps
+            ),
+            MockupTileItem(
+                title = "긴급 119",
+                subtitle = "119·112",
                 icon = Icons.Filled.NotificationsActive,
                 cardBg = if (preferences.highContrastMode) Color.White else TileEmergencyBg,
                 borderColor = if (preferences.highContrastMode) Color.Black else TileEmergencyBorder,
@@ -232,6 +240,18 @@ fun HomeScreen(
                 chevronColor = TileEmergencyAccent,
                 testTag = "tile_emergency",
                 onClick = onOpenEmergency
+            ),
+            MockupTileItem(
+                title = "돋보기",
+                subtitle = "작은 글씨도 크게",
+                icon = Icons.Filled.Search,
+                cardBg = if (preferences.highContrastMode) Color.White else TileMagnifierBg,
+                borderColor = if (preferences.highContrastMode) Color.Black else TileMagnifierBorder,
+                iconTopColor = Color(0xFF4BA3FF),
+                iconBottomColor = TileMagnifierAccent,
+                chevronColor = TileMagnifierAccent,
+                testTag = "tile_magnifier",
+                onClick = onOpenMagnifier
             ),
             MockupTileItem(
                 title = "손전등",
@@ -308,6 +328,15 @@ fun HomeScreen(
                         )
                     }
 
+                    // Prominent Top Widget Nudge Banner ONLY when widget is not yet added (0개)
+                    AnimatedVisibility(visible = activeWidgetCount == 0) {
+                        TopWidgetRecommendationBanner(
+                            isHighContrast = themeConfig.isHighContrast,
+                            isLgLauncher = isLgLauncher,
+                            onClick = triggerWidgetPin
+                        )
+                    }
+
                     // 2x3 Glossy Pastel Tile Grid (3 columns on tablets/foldables)
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                         val columns = if (maxWidth >= 600.dp) 3 else 2
@@ -315,14 +344,18 @@ fun HomeScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             rows.forEach { rowItems ->
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(IntrinsicSize.Max),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     rowItems.forEach { item ->
                                         MockupActionCard(
                                             item = item,
                                             isHighContrast = themeConfig.isHighContrast,
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
                                         )
                                     }
                                     if (rowItems.size < columns) {
@@ -341,13 +374,15 @@ fun HomeScreen(
                         onClick = onOpenRemoteSupport
                     )
 
-                    // Subtle One-Tap Home Screen Widget Pin Strip
-                    HomeWidgetPinCard(
-                        isHighContrast = themeConfig.isHighContrast,
-                        activeWidgetCount = activeWidgetCount,
-                        isLgLauncher = isLgLauncher,
-                        onClick = triggerWidgetPin
-                    )
+                    // Calm bottom status strip once widget is already placed on home screen
+                    AnimatedVisibility(visible = activeWidgetCount > 0) {
+                        HomeWidgetActiveCard(
+                            isHighContrast = themeConfig.isHighContrast,
+                            activeWidgetCount = activeWidgetCount,
+                            isLgLauncher = isLgLauncher,
+                            onClick = triggerWidgetPin
+                        )
+                    }
 
                     // App-only bottom strip AdMob banner (hidden during active remote sharing)
                     AdBannerFooter(
@@ -372,32 +407,122 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeWidgetPinCard(
+private fun TopWidgetRecommendationBanner(
+    isHighContrast: Boolean,
+    isLgLauncher: Boolean,
+    onClick: () -> Unit
+) {
+    val bgBrush = if (isHighContrast) {
+        Brush.horizontalGradient(listOf(Color.White, Color.White))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFFDBEAFE), Color(0xFFEFF6FF)))
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .testTag("home_pin_widget_button"),
+        shape = RoundedCornerShape(20.dp),
+        shadowElevation = 3.dp,
+        border = BorderStroke(
+            width = if (isHighContrast) 2.5.dp else 1.5.dp,
+            color = if (isHighContrast) Color.Black else HeroAccentBlue
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(bgBrush)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(if (isHighContrast) Color.Black else HeroAccentBlue),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.AddToHomeScreen,
+                    contentDescription = "바탕화면 위젯 추천",
+                    tint = Color.White,
+                    modifier = Modifier.size(25.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (isHighContrast) Color.Black else StatusHighlightYellow
+                ) {
+                    Text(
+                        text = "위젯 미설치 · 추천",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = if (isHighContrast) Color.White else HelpCtaDarkText,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+                Text(
+                    text = "바탕화면 위젯 추가하기",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = if (isHighContrast) Color.Black else HeroTitleNavy,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (isLgLauncher) {
+                        "눌러서 바탕화면에 큰 버튼·날씨 바로 놓기"
+                    } else {
+                        "큰 전화·날씨·119를 첫 화면에 추가하세요"
+                    },
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = if (isHighContrast) Color.Black else Color(0xFF1E3A8A),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (isHighContrast) Color.Black else HeroAccentBlue
+            ) {
+                Text(
+                    text = "추가",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeWidgetActiveCard(
     isHighContrast: Boolean,
     activeWidgetCount: Int,
     isLgLauncher: Boolean,
     onClick: () -> Unit
 ) {
-    val isActive = activeWidgetCount > 0
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
             .testTag("home_pin_widget_button"),
         shape = RoundedCornerShape(18.dp),
-        color = when {
-            isHighContrast -> Color.White
-            isActive -> Color(0xFFECFDF5)
-            else -> Color(0xFFEFF6FF)
-        },
+        color = if (isHighContrast) Color.White else Color(0xFFECFDF5),
         border = BorderStroke(
             width = if (isHighContrast) 2.dp else 1.dp,
-            color = when {
-                isHighContrast -> Color.Black
-                isActive -> Color(0xFF86EFAC)
-                else -> Color(0xFF93C5FD)
-            }
+            color = if (isHighContrast) Color.Black else Color(0xFF86EFAC)
         )
     ) {
         Row(
@@ -407,41 +532,25 @@ private fun HomeWidgetPinCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = if (isActive) Icons.Filled.CheckCircle else Icons.Filled.AddToHomeScreen,
-                contentDescription = "바탕화면 위젯 추가",
-                tint = when {
-                    isHighContrast -> Color.Black
-                    isActive -> Color(0xFF15803D)
-                    else -> HeroAccentBlue
-                },
+                imageVector = Icons.Filled.CheckCircle,
+                contentDescription = "바탕화면 위젯 설정됨",
+                tint = if (isHighContrast) Color.Black else Color(0xFF15803D),
                 modifier = Modifier.size(26.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (isActive) {
-                        "바탕화면 위젯 적용됨 (${activeWidgetCount}개)"
-                    } else if (isLgLauncher) {
-                        "바탕화면에 4×4 초대형 위젯 추가하기"
-                    } else {
-                        "바탕화면에 4×4 초대형 위젯 바로 적용하기"
-                    },
+                    text = "바탕화면 위젯 적용됨 (${activeWidgetCount}개)",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = when {
-                        isHighContrast -> Color.Black
-                        isActive -> Color(0xFF14532D)
-                        else -> HeroTitleNavy
-                    },
+                    color = if (isHighContrast) Color.Black else Color(0xFF14532D),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (isActive) {
-                        if (isLgLauncher) "바탕화면으로 이동해 배치 · 길게 눌러 크기 조절"
-                        else "길게 눌러 크기 조절 · 날씨·6개 버튼 작동 중"
+                    text = if (isLgLauncher) {
+                        "바탕화면에서 사용 중 · 길게 눌러 크기 조절 가능"
                     } else {
-                        if (isLgLauncher) "눌러서 LG 바탕화면 위젯 추가 방법 보기"
-                        else "시계·날씨 · 보호자2 · 119 · 손전등 · 필수앱 · AI"
+                        "길게 눌러 크기 조절 · 날씨·6개 버튼 작동 중"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -667,6 +776,7 @@ private fun MockupActionCard(
 ) {
     Surface(
         modifier = modifier
+            .fillMaxHeight()
             .clip(RoundedCornerShape(22.dp))
             .clickable(onClick = item.onClick)
             .testTag(item.testTag),
@@ -730,7 +840,7 @@ private fun MockupActionCard(
                         text = item.title,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
@@ -755,7 +865,7 @@ private fun MockupActionCard(
                     text = item.subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }

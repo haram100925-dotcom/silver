@@ -1,20 +1,46 @@
-# `https://cronya.pe.kr/silver/` 웹 뷰어 & 필수앱 설정 업로드 안내
+# 노인 필수 앱 · 웹 뷰어 애드센스 연동 및 배포 가이드
 
-이 폴더(`web-viewer/`)에는 안드로이드 앱의 **가족 원격지원(A방법: 웹 뷰어 연결)**을 실제로 동작시키기 위한 서버 파일이 들어 있습니다.
+이 폴더(`web-viewer/`)의 `silver-web-upload.zip`은 **`cronya.pe.kr` 애드센스 실키(`ca-pub-2281115817010682`, 슬롯 `2118625088`)**가 이미 반영된 상태입니다. 추가 키 입력이나 AMP 코드 없이 서버 `/silver/` 경로에 바로 업로드하시면 됩니다.
 
-## 1. 서버에 업로드할 파일 목록 (`https://cronya.pe.kr/silver/`)
+---
 
-| 파일 | 업로드 경로 | 역할 |
+## 1. 더 필요한 키가 있나요? / AMP 코드는 넣어야 하나요?
+
+1. **더 필요한 키는 없습니다.**
+   - Google 애드센스 웹 전면 광고는 AdMob과 달리 **전면 광고 전용 슬롯 ID가 따로 없습니다.**
+   - 이미 주신 `ca-pub-2281115817010682`와 슬롯 `2118625088`만으로 상단 배너 · 입장 전 안내 카드 · 하단 배너 3곳이 모두 동작합니다.
+2. **AMP(`amp-ad`) 코드는 넣지 않아도 됩니다.**
+   - `view.html`은 AMP 페이지가 아니라 일반 반응형 HTML5 페이지이므로, 일반 `adsbygoogle.js` 방식만 사용합니다. (`amp-ad` 코드를 넣으면 일반 HTML에서는 작동하지 않습니다.)
+
+---
+
+## 2. 웹 전면 광고(Vignette) 켜는 방법 (애드센스 콘솔에서 1회 설정)
+
+1. [Google 애드센스](https://adsense.google.com) 접속 → 왼쪽 메뉴 **광고** 클릭
+2. **사이트 기준** 탭에서 `cronya.pe.kr` 오른쪽 **수정(연필 아이콘)** 클릭
+3. **자동 광고** 스위치 **켜기**
+4. **오버레이 형식** 메뉴 열기 → **전면 광고(Vignette)** 체크 후 **사이트에 적용** 클릭
+
+> 설정 후에는 자녀가 입장 전 안내 카드에서 **부모님 화면 연결하기 →** 버튼을 눌러 화면이 전환될 때 Google 공식 정책에 맞춰 전면 광고가 자동 노출됩니다.
+
+---
+
+## 3. 서버 업로드 방법 (`https://cronya.pe.kr/silver/`)
+
+`ads.txt`는 이미 서버 도메인 루트에 있으므로 **압축 파일(`silver-web-upload.zip`)의 내용만 그대로 `/silver/` 폴더에 덮어쓰기** 하시면 끝납니다.
+
+| 업로드 파일 | 서버 경로 | 역할 |
 | --- | --- | --- |
-| `web-viewer/view.html` | `https://cronya.pe.kr/silver/view.html` | 자녀가 링크를 열어 부모님 화면을 실시간으로 보는 웹 뷰어 |
-| `web-viewer/remote_api.php` | `https://cronya.pe.kr/silver/remote_api.php` | 부모님 폰이 보낸 화면 프레임을 임시 저장·전달하고 종료 시 삭제하는 API |
-| `app/src/main/assets/apps.json` | `https://cronya.pe.kr/silver/apps.json` | 필수 앱 목록·순서·아이콘 URL 설정 파일 |
-| 앱 아이콘 PNG들 | `https://cronya.pe.kr/silver/icons/*.png` | `apps.json`에서 참조하는 앱 아이콘 이미지 |
+| `view.html` | `https://cronya.pe.kr/silver/view.html` | 가족 원격지원 웹 뷰어 (입장 전 안내 + 상·하단 배너) |
+| `adsense-config.js` | `https://cronya.pe.kr/silver/adsense-config.js` | 애드센스 키 설정 (`ca-pub-2281115817010682` / `2118625088` 반영 완료) |
+| `remote_api.php` | `https://cronya.pe.kr/silver/remote_api.php` | 화면 프레임 및 원격 터치 명령 중계 API |
+| `privacy.html` | `https://cronya.pe.kr/silver/privacy.html` | 개인정보처리방침 (AdMob·AdSense 광고 쿠키 안내) |
+| `README.md` | (참고 문서, 업로드 생략 가능) | 배포 안내 문서 |
 
-## 2. 동작 흐름
-1. 부모님 앱이 6자리 코드(예: `482915`)를 생성하고 **`https://cronya.pe.kr/silver/view.html?code=482915`** 링크를 문자/카톡으로 자녀에게 전달합니다.
-2. 부모님이 앱에서 큰 동의 상자를 누르고 바로 **동의하고 화면 공유 바로 시작**을 누르면 `RemoteSupportService`가 화면을 JPEG(약 540px, 0.65초 간격)로 압축해 `POST https://cronya.pe.kr/silver/remote_api.php?action=upload&code=482915`로 전송합니다.
-3. 자녀가 브라우저에서 `view.html?code=482915` 링크를 열면 **먼저 5초 안내 광고 화면**이 표시된 뒤(Google AdSense / 카카오 애드핏 코드를 `#webAdSlot`에 삽입 가능), 부모님 스마트폰 실시간 화면으로 입장합니다.
-4. 부모님이 **지원 종료**를 누르면 `action=stop` 요청이 전송되어 서버 임시 프레임이 즉시 삭제되고(최대 5분 후 자동 만료), 자녀 뷰어에도 종료 안내가 표시됩니다.
+---
 
-> 참고: 만약 `cronya.pe.kr` 서버가 PHP가 아니라 Node.js(Express) 환경이라면 `remote_api.php` 대신 `/silver/remote_api.php` 경로로 `action=upload`(raw `image/jpeg`), `action=frame`(GET `image/jpeg`), `action=stop`(POST, 상태 410 반환)을 처리하도록 라우팅하시면 동일하게 동작합니다.
+## 4. 업로드 후 확인 방법
+
+1. 스마트폰 일반 브라우저(광고 차단기 꺼짐 상태)에서 `https://cronya.pe.kr/silver/view.html?code=123456` 접속
+2. 상단·하단 배너와 **부모님 원격지원 화면 연결 안내** 카드 내 광고가 정상 표시되는지 확인
+3. 5초 후 **부모님 화면 연결하기 →** 클릭 시 실시간 화면 대기 화면으로 전환되는지 확인

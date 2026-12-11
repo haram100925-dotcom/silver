@@ -1,0 +1,2 @@
+# 도메인 루트(https://cronya.pe.kr/ads.txt) 참고용 파일 (이미 서버에 있다면 추가 업로드 불필요)
+google.com, pub-2281115817010682, DIRECT, f08c47fec0942fa0

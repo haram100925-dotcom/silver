@@ -264,6 +264,10 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("toggle_reorder_mode_button").performScrollTo().performClick()
 
         composeTestRule.onNodeWithTag("top_back_button").performClick()
+        composeTestRule.waitForIdle()
+        // Dismiss/expire snackbar from adding custom app so it does not cover bottom CTA on 320x470 viewport
+        composeTestRule.mainClock.advanceTimeBy(4500L)
+        composeTestRule.waitForIdle()
 
         // Open Remote Support via Help Me CTA and verify simplified web viewer link, SMS send, refresh code, copy button, and consent card
         composeTestRule.onNodeWithTag("cta_help_me_button").performScrollTo().performClick()
@@ -443,5 +447,50 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("widget_guide_dialog_title").assertIsDisplayed()
         composeTestRule.onNodeWithTag("widget_guide_go_home_button").assertIsDisplayed()
         composeTestRule.onNodeWithTag("widget_guide_close_button").performClick()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w412dp-h915dp")
+    fun `home screen orders tiles with essential apps and 119 paired magnifier and flashlight at bottom and top widget nudge`() {
+        composeTestRule.waitForIdle()
+
+        // Concise emergency card copy
+        composeTestRule.onNodeWithTag("tile_emergency").assertTextContains("긴급 119", substring = true)
+        composeTestRule.onNodeWithTag("tile_emergency").assertTextContains("119·112", substring = true)
+        composeTestRule.onNodeWithTag("home_pin_widget_button").assertTextContains("위젯 미설치 · 추천", substring = true)
+
+        // Read all boundsInRoot at the same scroll offset so viewport scroll never skews Y comparisons
+        val nudgeBounds = composeTestRule.onNodeWithTag("home_pin_widget_button").fetchSemanticsNode().boundsInRoot
+        val familyBounds = composeTestRule.onNodeWithTag("tile_family_phone").fetchSemanticsNode().boundsInRoot
+        val displayBounds = composeTestRule.onNodeWithTag("tile_display_settings").fetchSemanticsNode().boundsInRoot
+        val appsBounds = composeTestRule.onNodeWithTag("tile_essential_apps").fetchSemanticsNode().boundsInRoot
+        val emergencyBounds = composeTestRule.onNodeWithTag("tile_emergency").fetchSemanticsNode().boundsInRoot
+        val magnifierBounds = composeTestRule.onNodeWithTag("tile_magnifier").fetchSemanticsNode().boundsInRoot
+        val flashlightBounds = composeTestRule.onNodeWithTag("tile_flashlight").fetchSemanticsNode().boundsInRoot
+
+        // Top widget nudge is positioned above Row 1
+        assert(nudgeBounds.top < familyBounds.top) { "nudge=$nudgeBounds, family=$familyBounds" }
+        // Row 1: 가족 전화 | 큰 글씨·소리
+        assert(kotlin.math.abs(familyBounds.top - displayBounds.top) < 5f) { "family=$familyBounds, display=$displayBounds" }
+        // Row 2: 필수 앱 | 긴급 119
+        assert(kotlin.math.abs(appsBounds.top - emergencyBounds.top) < 5f) { "apps=$appsBounds, emergency=$emergencyBounds" }
+        assert(appsBounds.top > familyBounds.top) { "family=$familyBounds, apps=$appsBounds, nudge=$nudgeBounds, magnifier=$magnifierBounds" }
+        // Row 3 (bottom): 돋보기 | 손전등
+        assert(kotlin.math.abs(magnifierBounds.top - flashlightBounds.top) < 5f) { "magnifier=$magnifierBounds, flashlight=$flashlightBounds" }
+        assert(magnifierBounds.top > appsBounds.top) { "apps=$appsBounds, magnifier=$magnifierBounds" }
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w412dp-h915dp")
+    fun `family phone screen highlights address book import and routes fab to phone contacts`() {
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("tile_family_phone").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("pick_from_contacts_button").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("pick_from_contacts_button").assertTextContains("휴대폰 주소록에서 가족 불러오기", substring = true)
+        composeTestRule.onNodeWithTag("add_family_contact_fab").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("empty_add_contact_button").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("empty_add_contact_button").assertTextContains("가족 연락처 직접 입력하기", substring = true)
     }
 }
