@@ -20,7 +20,6 @@ data class UserPreferences(
     val fontScaleLevel: FontScaleLevel = FontScaleLevel.EXTRA_LARGE,
     val highContrastMode: Boolean = false,
     val ttsSpeechRate: Float = 0.88f,
-    val isPremium: Boolean = false,
     val cachedAppsJson: String? = null,
     val installedAppPackages: Set<String> = emptySet(),
     val appsSyncUpdatedAt: String? = null,
@@ -38,7 +37,6 @@ class UserPreferencesRepository(private val context: Context) {
         val FONT_SCALE_LEVEL = stringPreferencesKey("font_scale_level")
         val HIGH_CONTRAST = booleanPreferencesKey("high_contrast_mode")
         val TTS_SPEECH_RATE = floatPreferencesKey("tts_speech_rate")
-        val IS_PREMIUM = booleanPreferencesKey("is_premium")
         val CACHED_APPS_JSON = stringPreferencesKey("cached_apps_json")
         val INSTALLED_APP_PACKAGES = stringSetPreferencesKey("installed_app_packages")
         val APPS_SYNC_UPDATED_AT = stringPreferencesKey("apps_sync_updated_at")
@@ -57,7 +55,6 @@ class UserPreferencesRepository(private val context: Context) {
             fontScaleLevel = fontLevel,
             highContrastMode = prefs[Keys.HIGH_CONTRAST] ?: false,
             ttsSpeechRate = prefs[Keys.TTS_SPEECH_RATE] ?: 0.88f,
-            isPremium = prefs[Keys.IS_PREMIUM] ?: false,
             cachedAppsJson = prefs[Keys.CACHED_APPS_JSON],
             installedAppPackages = prefs[Keys.INSTALLED_APP_PACKAGES] ?: emptySet(),
             appsSyncUpdatedAt = prefs[Keys.APPS_SYNC_UPDATED_AT],
@@ -80,10 +77,6 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setTtsSpeechRate(rate: Float) {
         context.dataStore.edit { it[Keys.TTS_SPEECH_RATE] = rate }
-    }
-
-    suspend fun setPremium(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.IS_PREMIUM] = enabled }
     }
 
     suspend fun saveCachedAppsJson(json: String, updatedAt: String) {

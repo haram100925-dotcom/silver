@@ -13,8 +13,8 @@
 
 ## 2. 동작 흐름
 1. 부모님 앱이 6자리 코드(예: `482915`)를 생성하고 **`https://cronya.pe.kr/silver/view.html?code=482915`** 링크를 문자/카톡으로 자녀에게 전달합니다.
-2. 부모님이 동의 후 **화면 공유 시작**을 누르면 `RemoteSupportService`가 화면을 JPEG(약 540px, 0.65초 간격)로 압축해 `POST https://cronya.pe.kr/silver/remote_api.php?action=upload&code=482915`로 전송합니다.
-3. 자녀는 브라우저에서 `view.html?code=482915`를 열어 실시간 화면을 보며 통화로 안내합니다.
+2. 부모님이 앱에서 큰 동의 상자를 누르고 바로 **동의하고 화면 공유 바로 시작**을 누르면 `RemoteSupportService`가 화면을 JPEG(약 540px, 0.65초 간격)로 압축해 `POST https://cronya.pe.kr/silver/remote_api.php?action=upload&code=482915`로 전송합니다.
+3. 자녀가 브라우저에서 `view.html?code=482915` 링크를 열면 **먼저 5초 안내 광고 화면**이 표시된 뒤(Google AdSense / 카카오 애드핏 코드를 `#webAdSlot`에 삽입 가능), 부모님 스마트폰 실시간 화면으로 입장합니다.
 4. 부모님이 **지원 종료**를 누르면 `action=stop` 요청이 전송되어 서버 임시 프레임이 즉시 삭제되고(최대 5분 후 자동 만료), 자녀 뷰어에도 종료 안내가 표시됩니다.
 
 > 참고: 만약 `cronya.pe.kr` 서버가 PHP가 아니라 Node.js(Express) 환경이라면 `remote_api.php` 대신 `/silver/remote_api.php` 경로로 `action=upload`(raw `image/jpeg`), `action=frame`(GET `image/jpeg`), `action=stop`(POST, 상태 410 반환)을 처리하도록 라우팅하시면 동일하게 동작합니다.

@@ -336,17 +336,6 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun setPremium(enabled: Boolean) {
-        viewModelScope.launch {
-            prefsRepository.setPremium(enabled)
-            _statusBannerMessage.value = if (enabled) {
-                "프리미엄 혜택이 활성화되었습니다. 광고 없이 이용하세요."
-            } else {
-                "무료 버전으로 전환되었습니다."
-            }
-        }
-    }
-
     fun speak(text: String) {
         if (voiceAssistant.isSpeaking.value) {
             voiceAssistant.stop()

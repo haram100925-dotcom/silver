@@ -8,6 +8,8 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -42,10 +44,10 @@ class ExampleRobolectricTest {
     val composeTestRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun `app name matches senior helper title`() {
+    fun `app name and accessibility label match 노인 필수 앱`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val appName = context.getString(R.string.app_name)
-        assertEquals("노인 필수 앱", appName)
+        assertEquals("노인 필수 앱", context.getString(R.string.app_name))
+        assertEquals("노인 필수 앱", context.getString(R.string.accessibility_remote_control_label))
     }
 
     @Test
@@ -263,33 +265,29 @@ class ExampleRobolectricTest {
 
         composeTestRule.onNodeWithTag("top_back_button").performClick()
 
-        // Open Remote Support via Help Me CTA and verify web viewer URL, copy button, remote control button, and consent checkbox
+        // Open Remote Support via Help Me CTA and verify simplified web viewer link, SMS send, refresh code, copy button, and consent card
         composeTestRule.onNodeWithTag("cta_help_me_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("remote_support_code_text").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("remote_support_code_text").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("share_code_button").assertDoesNotExist()
         composeTestRule.onNodeWithTag("remote_viewer_url_text").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("send_code_sms_button").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("regenerate_code_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("copy_viewer_link_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("remote_control_settings_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("remote_consent_checkbox").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("top_back_button").performClick()
 
-        // Open DisplaySettings from Home header and navigate to Premium
+        // Open DisplaySettings from Home header and verify 5,000 KRW premium upsell is completely removed
         composeTestRule.onNodeWithTag("header_settings_button").performScrollTo().performClick()
         composeTestRule.onNodeWithTag("font_level_EXTRA_LARGE").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("high_contrast_switch").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("pin_widget_settings_button").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithTag("settings_open_premium_button").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("settings_open_premium_button").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("banner_upgrade_premium_button").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("free_ad_banner").performScrollTo().assertIsDisplayed()
 
-        composeTestRule.onNodeWithTag("activate_premium_button").performScrollTo().performClick()
-        composeTestRule.waitUntil(timeoutMillis = 5000) {
-            composeTestRule.onAllNodesWithTag("switch_free_tier_button")
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        }
-        composeTestRule.onNodeWithTag("switch_free_tier_button").performScrollTo().assertIsDisplayed()
-
-        // Return from Premium -> DisplaySettings -> Home
-        composeTestRule.onNodeWithTag("top_back_button").performClick()
+        // Return from DisplaySettings -> Home
         composeTestRule.onNodeWithTag("top_back_button").performClick()
 
         // Navigate to Emergency (zero ads, and 119 opens dialer directly with zero popup)
@@ -357,12 +355,14 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `remote support screen opens accessibility disclosure dialog when tapping remote control opt-in`() {
+    fun `remote support screen opens accessibility disclosure dialog with guide image when tapping remote control opt-in`() {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("cta_help_me_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("accessibility_guide_image").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("remote_control_settings_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("disclosure_accessibility_guide_image").assertIsDisplayed()
         composeTestRule.onNodeWithTag("confirm_open_accessibility_settings").assertIsDisplayed()
     }
 
@@ -400,5 +400,48 @@ class ExampleRobolectricTest {
         )
         assertEquals(1, notification.actions.size)
         assertEquals("지원 종료", notification.actions[0].title.toString())
+    }
+
+    @Test
+    fun `remote support enables screen share immediately upon senior consent without ad gate`() {
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("cta_help_me_button").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+
+        // Ad gate / premium upsell buttons should not exist
+        composeTestRule.onNodeWithTag("watch_rewarded_ad_button").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("remote_go_premium_button").assertDoesNotExist()
+
+        composeTestRule.onNodeWithTag("start_screen_share_button").performScrollTo().assertIsNotEnabled()
+        composeTestRule.onNodeWithTag("remote_consent_checkbox").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("start_screen_share_button").performScrollTo().assertIsEnabled()
+        composeTestRule.onNodeWithTag("start_screen_share_button").assertTextContains("동의하고 화면 공유 바로 시작", substring = true)
+    }
+
+    @Test
+    fun `lg stock launcher is excluded from programmatic widget pinning on android 13`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val originalManufacturer = android.os.Build.MANUFACTURER
+        val originalBrand = android.os.Build.BRAND
+        try {
+            org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build::class.java, "MANUFACTURER", "LGE")
+            org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build::class.java, "BRAND", "lge")
+            assertFalse(SeniorHomeWidgetProvider.isPinSupported(context))
+            assertEquals(true, SeniorHomeWidgetProvider.isLgStockLauncher(context))
+        } finally {
+            org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build::class.java, "MANUFACTURER", originalManufacturer)
+            org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build::class.java, "BRAND", originalBrand)
+        }
+    }
+
+    @Test
+    fun `tapping home widget button opens guide dialog with go home button when auto pin is unavailable`() {
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("home_pin_widget_button").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("widget_guide_dialog_title").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("widget_guide_go_home_button").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("widget_guide_close_button").performClick()
     }
 }

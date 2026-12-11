@@ -67,7 +67,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.data.local.FamilyContactEntity
-import com.example.data.preferences.UserPreferences
 import com.example.service.RemoteSupportSessionState
 import com.example.ui.components.AdBannerFooter
 import com.example.ui.components.EmergencyCallConfirmDialog
@@ -83,13 +82,11 @@ import com.example.util.IntentHelpers
 @Composable
 fun FamilyPhoneScreen(
     contacts: List<FamilyContactEntity>,
-    preferences: UserPreferences,
     remoteSessionState: RemoteSupportSessionState,
     isSpeaking: Boolean,
     onReadAloud: (String) -> Unit,
     onSaveContact: (Int, String, String, String, Boolean) -> Unit,
     onDeleteContact: (FamilyContactEntity) -> Unit,
-    onOpenPremium: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -336,9 +333,7 @@ fun FamilyPhoneScreen(
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
                     AdBannerFooter(
-                        isPremium = preferences.isPremium,
-                        isEmergencyOrActiveRemote = remoteSessionState.isSharing,
-                        onUpgradeClick = onOpenPremium
+                        isEmergencyOrActiveRemote = remoteSessionState.isSharing
                     )
                     Spacer(modifier = Modifier.height(64.dp))
                 }

@@ -16,6 +16,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,36 +24,30 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ScreenShare
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -62,9 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -76,6 +69,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -87,19 +81,17 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.data.local.FamilyContactEntity
 import com.example.data.local.RemoteSupportLogEntity
-import com.example.data.preferences.UserPreferences
 import com.example.service.RemoteControlAccessibilityService
 import com.example.service.RemoteSupportService
 import com.example.service.RemoteSupportSessionState
 import com.example.ui.components.ActiveRemoteSupportBanner
+import com.example.ui.components.AdBannerFooter
 import com.example.ui.components.SeniorTopBar
 import com.example.ui.theme.EmergencyCrimson
-import com.example.ui.theme.HelpCtaDarkText
 import com.example.ui.theme.HelpCtaGold
 import com.example.ui.theme.LocalSeniorThemeConfig
 import com.example.ui.theme.SuccessGreen
 import com.example.util.IntentHelpers
-import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -110,14 +102,12 @@ fun RemoteSupportScreen(
     sessionState: RemoteSupportSessionState,
     supportLogs: List<RemoteSupportLogEntity>,
     contacts: List<FamilyContactEntity>,
-    preferences: UserPreferences,
     isSpeaking: Boolean,
     onReadAloud: (String) -> Unit,
     onRegenerateCode: () -> Unit,
     onRecordCodeShared: () -> Unit,
     onStartScreenSharing: (Int, android.content.Intent) -> Unit,
     onStopScreenSharing: () -> Unit,
-    onOpenPremium: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -125,11 +115,8 @@ fun RemoteSupportScreen(
     val themeConfig = LocalSeniorThemeConfig.current
 
     var consentChecked by remember { mutableStateOf(false) }
-    var adRewardCompleted by remember { mutableStateOf(preferences.isPremium) }
-    var showRewardedAdDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosureDialog by remember { mutableStateOf(false) }
     var showNotificationPermissionDialog by remember { mutableStateOf(false) }
-    var adSecondsLeft by remember { mutableIntStateOf(3) }
     var isRemoteControlEnabled by remember {
         mutableStateOf(RemoteControlAccessibilityService.isServiceEnabled(context))
     }
@@ -143,23 +130,6 @@ fun RemoteSupportScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
-    LaunchedEffect(preferences.isPremium) {
-        if (preferences.isPremium) {
-            adRewardCompleted = true
-        }
-    }
-
-    LaunchedEffect(showRewardedAdDialog) {
-        if (showRewardedAdDialog) {
-            adSecondsLeft = 3
-            while (adSecondsLeft > 0) {
-                delay(1000L)
-                adSecondsLeft -= 1
-            }
-            adRewardCompleted = true
         }
     }
 
@@ -215,20 +185,12 @@ fun RemoteSupportScreen(
     }
 
     val shareMessage = remember(activeCode, viewerUrl) {
-        "[효도폰 원격지원 요청]\n아래 웹 링크를 누르시면 부모님 스마트폰 화면을 바로 보실 수 있습니다.\n$viewerUrl\n(연결 코드: $activeCode)"
-    }
-
-    val formattedCode = remember(activeCode) {
-        if (activeCode.length == 6) {
-            "${activeCode.substring(0, 3)} ${activeCode.substring(3, 6)}"
-        } else {
-            activeCode
-        }
+        "[노인 필수 앱 원격지원 요청]\n아래 웹 링크를 누르시면 부모님 스마트폰 화면을 바로 보실 수 있습니다.\n$viewerUrl\n(연결 코드: $activeCode)"
     }
 
     val guideSpeech = remember(activeCode) {
         val spacedDigits = activeCode.toCharArray().joinToString(", ")
-        "가족 원격지원 화면입니다. 연결 코드는 $spacedDigits 입니다. 자녀에게 연결 링크 보내기를 누르시고, 아래 동의란에 체크한 뒤 화면 공유 시작을 눌러주세요. 자녀분은 앱을 깔지 않아도 인터넷 화면으로 부모님 화면을 볼 수 있습니다."
+        "가족 원격지원 화면입니다. 연결 코드는 $spacedDigits 입니다. 문자 보내기 버튼으로 자녀에게 링크를 전달하신 뒤, 아래 큰 동의 상자를 누르고 화면 공유 바로 시작 버튼을 눌러주세요."
     }
 
     Scaffold(
@@ -335,14 +297,14 @@ fun RemoteSupportScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "1) 아래 연결 링크를 자녀에게 보내세요.\n2) '원격 터치 제어'를 켜면 자녀가 웹에서 직접 화면을 눌러 도와드릴 수 있습니다.\n3) 원하지 않으면 끄고 화면 보기 전용으로도 쓸 수 있습니다.",
+                            text = "1) 아래 문자 보내기로 자녀에게 연결 링크를 전달하세요.\n2) 큰 동의 네모를 누르고 화면 공유를 바로 시작하세요.\n3) 자녀가 직접 눌러 주길 원할 때만 아래 원격 터치 제어를 켜 주세요.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                // Step 1: Connection Code & Web Viewer Link Card
+                // Step 1: Simplified Web Viewer Link + SMS Send + New Code + Copy Link
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
@@ -357,34 +319,48 @@ fun RemoteSupportScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "1단계 · 원격지원 연결 코드 & 웹 링크",
-                            style = MaterialTheme.typography.titleMedium,
+                            text = "1단계 · 자녀에게 원격지원 링크 보내기",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = formattedCode,
-                            style = MaterialTheme.typography.displaySmall.copy(
-                                fontSize = 38.sp,
-                                letterSpacing = 4.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.testTag("remote_support_code_text")
                         )
 
                         Surface(
-                            color = Color.White.copy(alpha = 0.78f),
+                            color = Color.White.copy(alpha = 0.88f),
                             shape = MaterialTheme.shapes.small,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = viewerUrl,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.primary,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier
-                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    .padding(horizontal = 12.dp, vertical = 12.dp)
                                     .testTag("remote_viewer_url_text")
+                            )
+                        }
+
+                        Button(
+                            onClick = {
+                                onRecordCodeShared()
+                                if (primaryFamily != null) {
+                                    IntentHelpers.openSmsComposer(context, primaryFamily.phoneNumber, shareMessage)
+                                } else {
+                                    IntentHelpers.shareText(context, shareMessage, "자녀에게 연결 링크 보내기")
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .testTag("send_code_sms_button"),
+                            shape = MaterialTheme.shapes.medium,
+                            contentPadding = PaddingValues(vertical = 16.dp)
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (primaryFamily != null) "${primaryFamily.name}에게 문자 보내기" else "문자 보내기",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                         }
 
@@ -402,93 +378,185 @@ fun RemoteSupportScreen(
                                 shape = MaterialTheme.shapes.small
                             ) {
                                 Icon(Icons.Filled.Refresh, contentDescription = null)
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text("새 코드", style = MaterialTheme.typography.labelLarge)
                             }
 
                             OutlinedButton(
                                 onClick = {
-                                    val digits = activeCode.toCharArray().joinToString(", ")
-                                    onReadAloud("원격지원 연결 코드는 $digits 입니다.")
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    clipboard.setPrimaryClip(ClipData.newPlainText("노인 필수 앱 원격지원 링크", shareMessage))
+                                    Toast.makeText(context, "연결 링크를 복사했습니다.", Toast.LENGTH_SHORT).show()
                                 },
                                 modifier = Modifier
                                     .weight(1f)
                                     .minimumInteractiveComponentSize()
-                                    .testTag("speak_code_button"),
+                                    .testTag("copy_viewer_link_button"),
                                 shape = MaterialTheme.shapes.small
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("코드 듣기", style = MaterialTheme.typography.labelLarge)
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = {
-                                    onRecordCodeShared()
-                                    if (primaryFamily != null) {
-                                        IntentHelpers.openSmsComposer(context, primaryFamily.phoneNumber, shareMessage)
-                                    } else {
-                                        IntentHelpers.shareText(context, shareMessage, "자녀에게 연결 링크 보내기")
-                                    }
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("send_code_sms_button"),
-                                shape = MaterialTheme.shapes.medium,
-                                contentPadding = PaddingValues(vertical = 12.dp)
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null)
+                                Icon(Icons.Filled.ContentCopy, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = if (primaryFamily != null) "${primaryFamily.name} 문자" else "문자 보내기",
-                                    style = MaterialTheme.typography.labelLarge
-                                )
+                                Text("링크 복사", style = MaterialTheme.typography.labelLarge)
                             }
-
-                            OutlinedButton(
-                                onClick = {
-                                    onRecordCodeShared()
-                                    IntentHelpers.shareText(context, shareMessage, "카톡·문자로 링크 공유")
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("share_code_button"),
-                                shape = MaterialTheme.shapes.medium,
-                                contentPadding = PaddingValues(vertical = 12.dp)
-                            ) {
-                                Icon(Icons.Filled.Share, contentDescription = null)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("카톡·공유", style = MaterialTheme.typography.labelLarge)
-                            }
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("효도폰 원격지원 링크", shareMessage))
-                                Toast.makeText(context, "연결 링크와 코드를 복사했습니다.", Toast.LENGTH_SHORT).show()
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .minimumInteractiveComponentSize()
-                                .testTag("copy_viewer_link_button"),
-                            shape = MaterialTheme.shapes.small
-                        ) {
-                            Icon(Icons.Filled.ContentCopy, contentDescription = null)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("연결 링크 복사하기", style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
 
-                // Optional Remote Touch Control (AccessibilityService opt-in)
+                // Step 2: Senior-friendly Consent Card + Immediate Start/Stop MediaProjection (placed ABOVE optional remote control)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(themeConfig.cardBorderWidth, themeConfig.cardBorderColor),
+                    tonalElevation = 2.dp
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text(
+                            text = "2단계 · 동의 후 바로 화면 공유",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        if (!sessionState.isSharing) {
+                            Surface(
+                                color = if (consentChecked) {
+                                    SuccessGreen.copy(alpha = 0.12f)
+                                } else {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+                                },
+                                border = BorderStroke(
+                                    width = if (consentChecked) 2.5.dp else 2.dp,
+                                    color = if (consentChecked) SuccessGreen else MaterialTheme.colorScheme.primary
+                                ),
+                                shape = MaterialTheme.shapes.large,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.large)
+                                    .toggleable(
+                                        value = consentChecked,
+                                        role = Role.Checkbox,
+                                        onValueChange = { consentChecked = it }
+                                    )
+                                    .testTag("remote_consent_checkbox")
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(18.dp)
+                                ) {
+                                    Surface(
+                                        modifier = Modifier.size(40.dp),
+                                        shape = MaterialTheme.shapes.small,
+                                        color = if (consentChecked) SuccessGreen else Color.White,
+                                        border = BorderStroke(
+                                            width = 2.5.dp,
+                                            color = if (consentChecked) SuccessGreen else MaterialTheme.colorScheme.primary
+                                        )
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (consentChecked) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Check,
+                                                    contentDescription = "동의 선택됨",
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(28.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.width(16.dp))
+
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = if (consentChecked) {
+                                                "동의 완료! 이제 아래 시작 버튼을 누르세요"
+                                            } else {
+                                                "여기를 눌러 화면 공유에 동의해 주세요"
+                                            },
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = if (consentChecked) {
+                                                SuccessGreen
+                                            } else {
+                                                MaterialTheme.colorScheme.primary
+                                            }
+                                        )
+                                        Text(
+                                            text = "자녀에게 내 스마트폰 화면을 실시간으로 보여줍니다.\n• 상단 알림창의 [지원 종료] 또는 빨간 버튼으로 언제든 멈출 수 있습니다.",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+
+                            Button(
+                                onClick = { requestScreenSharingWithNotificationCheck() },
+                                enabled = consentChecked,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("start_screen_share_button"),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = Color.White,
+                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
+                                shape = MaterialTheme.shapes.medium,
+                                contentPadding = PaddingValues(vertical = 18.dp)
+                            ) {
+                                Icon(Icons.Filled.ScreenShare, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (consentChecked) {
+                                        "동의하고 화면 공유 바로 시작"
+                                    } else {
+                                        "먼저 위 큰 네모를 눌러 동의해 주세요"
+                                    },
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+                            }
+                        } else {
+                            Button(
+                                onClick = onStopScreenSharing,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("stop_screen_share_button"),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = EmergencyCrimson,
+                                    contentColor = Color.White
+                                ),
+                                shape = MaterialTheme.shapes.medium,
+                                contentPadding = PaddingValues(vertical = 18.dp)
+                            ) {
+                                Icon(Icons.Filled.Close, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "원격지원 종료하기",
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Optional Remote Touch Control (AccessibilityService opt-in, placed BELOW consent & start card)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
@@ -527,11 +595,40 @@ fun RemoteSupportScreen(
                             text = if (isRemoteControlEnabled) {
                                 "현재 자녀가 웹 화면을 클릭해 부모님 스마트폰을 직접 터치·스크롤·뒤로가기 조작할 수 있습니다."
                             } else {
-                                "기본은 '화면 보기 전용'입니다. 자녀가 직접 화면을 눌러 주길 원하시면 아래 버튼을 눌러 [효도폰 원격 터치 보조]를 켜 주세요."
+                                "기본은 '화면 보기 전용'입니다. 자녀가 직접 화면을 눌러 주길 원하시면 아래 버튼을 눌러 접근성 설정에서 [노인 필수 앱]을 켜 주세요."
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+
+                        if (!isRemoteControlEnabled) {
+                            Surface(
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = "찾기 쉬운 안내: 접근성 → 서비스 → [노인 필수 앱] 선택",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Image(
+                                        painter = painterResource(id = R.drawable.img_accessibility_guide),
+                                        contentDescription = "접근성 설정 화면의 서비스 목록에서 노인 필수 앱을 찾아 켜는 위치 안내 이미지",
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(MaterialTheme.shapes.small)
+                                            .testTag("accessibility_guide_image"),
+                                        contentScale = ContentScale.FillWidth
+                                    )
+                                }
+                            }
+                        }
 
                         if (isRemoteControlEnabled) {
                             OutlinedButton(
@@ -565,165 +662,6 @@ fun RemoteSupportScreen(
                                 Icon(Icons.Filled.TouchApp, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("원격 터치 제어 켜기", style = MaterialTheme.typography.labelLarge)
-                            }
-                        }
-                    }
-                }
-
-                // Step 2: Free Ad Gate vs Premium + Parent Explicit Consent + Start/Stop MediaProjection
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(themeConfig.cardBorderWidth, themeConfig.cardBorderColor),
-                    tonalElevation = 2.dp
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = "2단계 · 동의 후 화면 공유",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        if (!preferences.isPremium && !sessionState.isSharing) {
-                            Surface(
-                                color = if (adRewardCompleted) SuccessGreen.copy(alpha = 0.12f)
-                                else MaterialTheme.colorScheme.secondaryContainer,
-                                shape = MaterialTheme.shapes.medium,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    if (adRewardCompleted) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                Icons.Filled.CheckCircle,
-                                                contentDescription = null,
-                                                tint = SuccessGreen
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = "안내 확인 완료! 이제 화면 공유를 시작할 수 있습니다.",
-                                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                                                color = SuccessGreen
-                                            )
-                                        }
-                                    } else {
-                                        Text(
-                                            text = "무료 버전은 짧은 안내 광고(3초) 후 연결됩니다.",
-                                            style = MaterialTheme.typography.bodyLarge
-                                        )
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Button(
-                                                onClick = { showRewardedAdDialog = true },
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .minimumInteractiveComponentSize()
-                                                    .testTag("watch_rewarded_ad_button"),
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = HelpCtaGold,
-                                                    contentColor = HelpCtaDarkText
-                                                ),
-                                                shape = MaterialTheme.shapes.small
-                                            ) {
-                                                Icon(Icons.Filled.PlayCircle, contentDescription = null)
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text("광고 보고 연결", style = MaterialTheme.typography.labelLarge)
-                                            }
-
-                                            OutlinedButton(
-                                                onClick = onOpenPremium,
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .minimumInteractiveComponentSize()
-                                                    .testTag("remote_go_premium_button"),
-                                                shape = MaterialTheme.shapes.small
-                                            ) {
-                                                Icon(Icons.Filled.Star, contentDescription = null)
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text("광고 없이 연결", style = MaterialTheme.typography.labelMedium)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        if (!sessionState.isSharing) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                shape = MaterialTheme.shapes.medium,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(12.dp)
-                                ) {
-                                    Checkbox(
-                                        checked = consentChecked,
-                                        onCheckedChange = { consentChecked = it },
-                                        modifier = Modifier.testTag("remote_consent_checkbox")
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "내 스마트폰 화면을 자녀에게 실시간으로 공유하는 것에 동의합니다.\n• 공유 중에는 상단 알림창에 '원격지원 화면 공유 중' 알림이 즉시 고정 표시되며, 알림의 [지원 종료] 또는 아래 빨간 버튼으로 언제든 중단할 수 있습니다.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-
-                            Button(
-                                onClick = { requestScreenSharingWithNotificationCheck() },
-                                enabled = consentChecked && (preferences.isPremium || adRewardCompleted),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("start_screen_share_button"),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = Color.White
-                                ),
-                                shape = MaterialTheme.shapes.medium,
-                                contentPadding = PaddingValues(vertical = 16.dp)
-                            ) {
-                                Icon(Icons.Filled.ScreenShare, contentDescription = null)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "동의하고 화면 공유 시작",
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                            }
-                        } else {
-                            Button(
-                                onClick = onStopScreenSharing,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("stop_screen_share_button"),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = EmergencyCrimson,
-                                    contentColor = Color.White
-                                ),
-                                shape = MaterialTheme.shapes.medium,
-                                contentPadding = PaddingValues(vertical = 18.dp)
-                            ) {
-                                Icon(Icons.Filled.Close, contentDescription = null)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "원격지원 종료하기",
-                                    style = MaterialTheme.typography.titleLarge
-                                )
                             }
                         }
                     }
@@ -800,56 +738,12 @@ fun RemoteSupportScreen(
                         }
                     }
                 }
+
+                AdBannerFooter(
+                    isEmergencyOrActiveRemote = sessionState.isSharing
+                )
             }
         }
-    }
-
-    if (showRewardedAdDialog) {
-        AlertDialog(
-            onDismissRequest = { if (adSecondsLeft == 0) showRewardedAdDialog = false },
-            title = {
-                Text("무료 원격지원 안내 광고", style = MaterialTheme.typography.titleLarge)
-            },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (adSecondsLeft > 0) {
-                        CircularProgressIndicator()
-                        Text(
-                            text = "${adSecondsLeft}초 후 원격지원 연결이 열립니다.\n월 5,000원 프리미엄 구독 시 광고 없이 바로 연결됩니다.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            textAlign = TextAlign.Center
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = null,
-                            tint = SuccessGreen,
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Text(
-                            text = "시청이 완료되었습니다! '확인'을 누르고 화면 공유를 시작하세요.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = { showRewardedAdDialog = false },
-                    enabled = adSecondsLeft == 0,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("rewarded_ad_confirm_button")
-                ) {
-                    Text(if (adSecondsLeft == 0) "확인" else "${adSecondsLeft}초 대기")
-                }
-            }
-        )
     }
 
     if (showAccessibilityDisclosureDialog) {
@@ -859,13 +753,27 @@ fun RemoteSupportScreen(
                 Text("원격 터치 제어(접근성 API) 명시적 공개", style = MaterialTheme.typography.titleLarge)
             },
             text = {
-                Text(
-                    text = "가족 원격지원 중 자녀가 부모님 대신 버튼을 누르거나 화면을 이동해 드리기 위해 Android AccessibilityService API(접근성 서비스)를 사용하여 원격 터치·스크롤·뒤로가기·홈 동작을 실행합니다.\n\n" +
-                        "• 개인·민감 데이터 미수집 선언: AccessibilityService API를 통해 화면 텍스트, 비밀번호, 금융 정보 등 개인 정보나 민감한 사용자 데이터를 수집·저장·공유하지 않습니다.\n" +
-                        "• 사용자가 직접 화면 공유를 시작한 동안에만 원격 터치가 동작하며, 설정에서 언제든 중단할 수 있습니다.\n" +
-                        "• 동의하시면 다음 화면의 '설치된 앱'에서 [효도폰 원격 터치 보조]를 켜 주세요.",
-                    style = MaterialTheme.typography.bodyLarge
-                )
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "가족 원격지원 중 자녀가 부모님 대신 버튼을 누르거나 화면을 이동해 드리기 위해 Android AccessibilityService API(접근성 서비스)를 사용하여 원격 터치·스크롤·뒤로가기·홈 동작을 실행합니다.\n\n" +
+                            "• 개인·민감 데이터 미수집 선언: AccessibilityService API를 통해 화면 텍스트, 비밀번호, 금융 정보 등 개인 정보나 민감한 사용자 데이터를 수집·저장·공유하지 않습니다.\n" +
+                            "• 사용자가 직접 화면 공유를 시작한 동안에만 원격 터치가 동작하며, 설정에서 언제든 중단할 수 있습니다.\n" +
+                            "• 동의하시면 다음 화면의 '서비스'(또는 '설치된 앱') 목록에서 아래 그림처럼 [노인 필수 앱]을 찾아 켜 주세요.",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Image(
+                        painter = painterResource(id = R.drawable.img_accessibility_guide),
+                        contentDescription = "접근성 설정에서 노인 필수 앱을 선택하는 화면 안내",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.medium)
+                            .testTag("disclosure_accessibility_guide_image"),
+                        contentScale = ContentScale.FillWidth
+                    )
+                }
             },
             confirmButton = {
                 Button(

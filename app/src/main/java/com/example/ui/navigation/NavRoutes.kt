@@ -8,6 +8,5 @@ object NavRoutes {
     const val REMOTE_SUPPORT = "remote_support"
     const val EMERGENCY = "emergency"
     const val DISPLAY_SETTINGS = "display_settings"
-    const val PREMIUM = "premium"
     const val ALERTS = "alerts"
 }

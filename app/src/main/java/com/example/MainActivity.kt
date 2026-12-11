@@ -29,11 +29,11 @@ import com.example.ui.screens.EssentialAppsScreen
 import com.example.ui.screens.FamilyPhoneScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.MagnifierScreen
-import com.example.ui.screens.PremiumScreen
 import com.example.ui.screens.RemoteSupportScreen
 import androidx.compose.ui.platform.LocalContext
 import com.example.ui.theme.SeniorHelperTheme
 import com.example.ui.viewmodel.SeniorViewModel
+import com.example.util.AdMobInitializer
 import com.example.util.IntentHelpers
 import com.example.widget.SeniorHomeWidgetProvider
 
@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        AdMobInitializer.initializeAsync(applicationContext)
         pendingWidgetAction = intent?.getStringExtra(SeniorHomeWidgetProvider.EXTRA_WIDGET_ACTION)
         setContent {
             SeniorHelperApp(
@@ -150,8 +151,7 @@ fun SeniorHelperApp(
                             onOpenEssentialApps = { navigateTopTab(NavRoutes.ESSENTIAL_APPS) },
                             onOpenRemoteSupport = { navigateTopTab(NavRoutes.REMOTE_SUPPORT) },
                             onOpenEmergency = { navController.navigate(NavRoutes.EMERGENCY) },
-                            onOpenDisplaySettings = { navController.navigate(NavRoutes.DISPLAY_SETTINGS) },
-                            onOpenPremium = { navController.navigate(NavRoutes.PREMIUM) }
+                            onOpenDisplaySettings = { navController.navigate(NavRoutes.DISPLAY_SETTINGS) }
                         )
                     }
 
@@ -170,13 +170,11 @@ fun SeniorHelperApp(
                     composable(NavRoutes.FAMILY_PHONE) {
                         FamilyPhoneScreen(
                             contacts = contacts,
-                            preferences = preferences,
                             remoteSessionState = remoteSessionState,
                             isSpeaking = isSpeaking,
                             onReadAloud = viewModel::speak,
                             onSaveContact = viewModel::saveFamilyContact,
                             onDeleteContact = viewModel::deleteFamilyContact,
-                            onOpenPremium = { navController.navigate(NavRoutes.PREMIUM) },
                             onBack = {
                                 viewModel.stopSpeaking()
                                 navController.popBackStack()
@@ -190,7 +188,6 @@ fun SeniorHelperApp(
                             recommendedApps = viewModel.getRecommendedAdditionalApps(),
                             isRefreshing = isRefreshingApps,
                             syncSourceLabel = appsSyncSource,
-                            preferences = preferences,
                             remoteSessionState = remoteSessionState,
                             isSpeaking = isSpeaking,
                             onRefreshApps = viewModel::refreshEssentialApps,
@@ -200,7 +197,6 @@ fun SeniorHelperApp(
                             onRemoveCustomApp = viewModel::removeCustomEssentialApp,
                             onMoveApp = viewModel::moveEssentialApp,
                             onReadAloud = viewModel::speak,
-                            onOpenPremium = { navController.navigate(NavRoutes.PREMIUM) },
                             onBack = {
                                 viewModel.stopSpeaking()
                                 navigateTopTab(NavRoutes.HOME)
@@ -214,14 +210,12 @@ fun SeniorHelperApp(
                             sessionState = remoteSessionState,
                             supportLogs = supportLogs,
                             contacts = contacts,
-                            preferences = preferences,
                             isSpeaking = isSpeaking,
                             onReadAloud = viewModel::speak,
                             onRegenerateCode = viewModel::regenerateSupportCode,
                             onRecordCodeShared = viewModel::recordCodeShared,
                             onStartScreenSharing = viewModel::startRemoteSupportSession,
                             onStopScreenSharing = viewModel::stopRemoteSupportSession,
-                            onOpenPremium = { navController.navigate(NavRoutes.PREMIUM) },
                             onBack = {
                                 viewModel.stopSpeaking()
                                 navigateTopTab(NavRoutes.HOME)
@@ -233,14 +227,12 @@ fun SeniorHelperApp(
                         AlertsScreen(
                             essentialApps = essentialApps,
                             supportLogs = supportLogs,
-                            preferences = preferences,
                             remoteSessionState = remoteSessionState,
                             isSpeaking = isSpeaking,
                             onReadAloud = viewModel::speak,
                             onOpenEssentialApps = { navigateTopTab(NavRoutes.ESSENTIAL_APPS) },
                             onOpenEmergency = { navController.navigate(NavRoutes.EMERGENCY) },
                             onOpenRemoteSupport = { navigateTopTab(NavRoutes.REMOTE_SUPPORT) },
-                            onOpenPremium = { navController.navigate(NavRoutes.PREMIUM) },
                             onBack = {
                                 viewModel.stopSpeaking()
                                 navigateTopTab(NavRoutes.HOME)
@@ -270,20 +262,6 @@ fun SeniorHelperApp(
                             onSetHighContrast = viewModel::setHighContrast,
                             onSetSpeechRate = viewModel::setTtsSpeechRate,
                             onReadAloud = viewModel::speak,
-                            onOpenPremium = { navController.navigate(NavRoutes.PREMIUM) },
-                            onBack = {
-                                viewModel.stopSpeaking()
-                                navController.popBackStack()
-                            }
-                        )
-                    }
-
-                    composable(NavRoutes.PREMIUM) {
-                        PremiumScreen(
-                            preferences = preferences,
-                            isSpeaking = isSpeaking,
-                            onReadAloud = viewModel::speak,
-                            onSetPremium = viewModel::setPremium,
                             onBack = {
                                 viewModel.stopSpeaking()
                                 navController.popBackStack()

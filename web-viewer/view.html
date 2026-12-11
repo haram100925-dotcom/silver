@@ -207,6 +207,96 @@
       min-height: 18px;
       text-align: center;
     }
+    .ad-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    .ad-overlay.open {
+      display: flex;
+    }
+    .ad-modal {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+      text-align: center;
+    }
+    .ad-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .ad-modal h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      color: #0f172a;
+    }
+    .ad-modal p {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: #4b5563;
+      line-height: 1.45;
+    }
+    .ad-slot {
+      min-height: 250px;
+      border-radius: 16px;
+      border: 1.5px dashed #cbd5e1;
+      background: linear-gradient(135deg, #f8fafc, #eff6ff);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .ad-slot-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #1e3a8a;
+      margin-bottom: 6px;
+    }
+    .ad-slot-desc {
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.5;
+    }
+    .ad-progress-track {
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .ad-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #0e6655;
+      transition: width 0.3s linear;
+    }
+    .btn-enter-viewer {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 16px;
+      border-radius: 14px;
+      background: #0e6655;
+      color: #ffffff;
+    }
   </style>
 </head>
 <body>
@@ -240,7 +330,7 @@
       <div id="viewerBox" class="viewer-box">
         <img id="screenImg" alt="부모님 스마트폰 화면" draggable="false" style="display:none;" />
         <div id="placeholder" class="placeholder">
-          부모님이 앱에서 <strong>'동의하고 화면 공유 시작'</strong>을 누르시면<br />
+          부모님이 앱에서 <strong>'동의하고 화면 공유 바로 시작'</strong>을 누르시면<br />
           이곳에 실시간 화면이 나타납니다.
         </div>
       </div>
@@ -260,6 +350,30 @@
     </div>
   </div>
 
+  <!-- 자녀·보호자 접속 시 먼저 표시되는 전면 광고 게이트 -->
+  <div id="adGateOverlay" class="ad-overlay" role="dialog" aria-modal="true" aria-labelledby="adGateTitle">
+    <div class="ad-modal">
+      <div class="ad-badge">AD · 무료 가족 원격지원</div>
+      <h2 id="adGateTitle">부모님 화면 연결 준비 중입니다</h2>
+      <p>잠시 후 실시간 원격지원 화면으로 이동합니다.</p>
+
+      <!-- 광고 스크립트(Google AdSense / 카카오 애드핏 등)를 아래 #webAdSlot 내부에 삽입할 수 있습니다 -->
+      <div id="webAdSlot" class="ad-slot">
+        <div class="ad-slot-title">효도폰 무료 원격지원 후원 안내</div>
+        <div class="ad-slot-desc">
+          어르신은 광고 없이 바로 원격지원을 시작하고,<br />
+          보호자 웹 뷰어 접속 시 5초 안내 후 화면에 입장합니다.<br />
+          (이 영역에 AdSense / 애드핏 배너 코드를 넣을 수 있습니다)
+        </div>
+      </div>
+
+      <div class="ad-progress-track">
+        <div id="adProgressFill" class="ad-progress-fill"></div>
+      </div>
+      <button id="enterViewerBtn" class="btn-enter-viewer" disabled>5초 후 부모님 화면 보기</button>
+    </div>
+  </div>
+
   <script>
     const API_URL = "./remote_api.php";
     const codeInput = document.getElementById("codeInput");
@@ -275,8 +389,14 @@
     const placeholder = document.getElementById("placeholder");
     const navControls = document.getElementById("navControls");
     const cmdFeedback = document.getElementById("cmdFeedback");
+    const adGateOverlay = document.getElementById("adGateOverlay");
+    const adProgressFill = document.getElementById("adProgressFill");
+    const enterViewerBtn = document.getElementById("enterViewerBtn");
 
     let activeCode = "";
+    let pendingCode = "";
+    let adCountdownTimer = null;
+    let adGateCompleted = false;
     let pollTimer = null;
     let isPaused = false;
     let currentBlobUrl = null;
@@ -498,7 +618,59 @@
       });
     });
 
-    connectBtn.addEventListener("click", () => startPolling(codeInput.value));
+    function openAdGateAndConnect(code) {
+      const clean = code.replace(/\D/g, "").slice(0, 6);
+      if (clean.length !== 6) {
+        alert("6자리 연결 코드를 정확히 입력해 주세요.");
+        return;
+      }
+      codeInput.value = clean;
+      if (adGateCompleted) {
+        startPolling(clean);
+        return;
+      }
+      pendingCode = clean;
+      if (adCountdownTimer) {
+        clearInterval(adCountdownTimer);
+        adCountdownTimer = null;
+      }
+      const totalSeconds = 5;
+      let secondsLeft = totalSeconds;
+      adOverlayUpdate(secondsLeft, totalSeconds);
+      adGateOverlay.classList.add("open");
+
+      adCountdownTimer = setInterval(() => {
+        secondsLeft -= 1;
+        adOverlayUpdate(Math.max(0, secondsLeft), totalSeconds);
+        if (secondsLeft <= 0) {
+          clearInterval(adCountdownTimer);
+          adCountdownTimer = null;
+        }
+      }, 1000);
+    }
+
+    function adOverlayUpdate(secondsLeft, totalSeconds) {
+      const pct = Math.min(100, Math.round(((totalSeconds - secondsLeft) / totalSeconds) * 100));
+      adProgressFill.style.width = `${pct}%`;
+      if (secondsLeft > 0) {
+        enterViewerBtn.disabled = true;
+        enterViewerBtn.textContent = `${secondsLeft}초 후 부모님 화면 보기`;
+      } else {
+        enterViewerBtn.disabled = false;
+        enterViewerBtn.textContent = "광고 닫고 부모님 화면 보기 →";
+      }
+    }
+
+    enterViewerBtn.addEventListener("click", () => {
+      if (enterViewerBtn.disabled) return;
+      adGateCompleted = true;
+      adGateOverlay.classList.remove("open");
+      if (pendingCode) {
+        startPolling(pendingCode);
+      }
+    });
+
+    connectBtn.addEventListener("click", () => openAdGateAndConnect(codeInput.value));
     pauseBtn.addEventListener("click", () => {
       isPaused = !isPaused;
       pauseBtn.textContent = isPaused ? "다시 보기" : "일시정지";
@@ -508,7 +680,7 @@
     const params = new URLSearchParams(window.location.search);
     const urlCode = params.get("code");
     if (urlCode) {
-      startPolling(urlCode);
+      openAdGateAndConnect(urlCode);
     }
   </script>
 </body>

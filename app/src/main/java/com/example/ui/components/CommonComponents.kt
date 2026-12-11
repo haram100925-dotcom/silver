@@ -3,12 +3,14 @@ package com.example.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,7 +24,6 @@ import androidx.compose.material.icons.filled.HeadsetMic
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.ScreenShare
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -40,21 +41,36 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.BuildConfig
 import com.example.service.RemoteSupportSessionState
 import com.example.ui.navigation.NavRoutes
 import com.example.ui.theme.EmergencyCrimson
-import com.example.ui.theme.HelpCtaGold
 import com.example.ui.theme.HeroAccentBlue
 import com.example.ui.theme.LocalSeniorThemeConfig
 import com.example.ui.theme.SuccessGreen
+import com.example.util.AdMobInitializer
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
 
 private data class BottomNavTab(
     val route: String,
@@ -309,61 +325,88 @@ fun ActiveRemoteSupportBanner(
 
 @Composable
 fun AdBannerFooter(
-    isPremium: Boolean,
     isEmergencyOrActiveRemote: Boolean,
-    onUpgradeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (isPremium || isEmergencyOrActiveRemote) return
-    val themeConfig = LocalSeniorThemeConfig.current
+    if (isEmergencyOrActiveRemote) return
+
+    val isInspection = LocalInspectionMode.current
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val adUnitId = BuildConfig.ADMOB_BANNER_AD_UNIT_ID.ifBlank {
+        "ca-app-pub-3940256099942544/6300978111"
+    }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .testTag("free_ad_banner"),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(themeConfig.cardBorderWidth, themeConfig.cardBorderColor)
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        shape = MaterialTheme.shapes.small
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
+        if (isInspection) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
-                    text = "광고 · 무료 버전 이용 중",
+                    text = "AdMob 하단 배너 영역",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(
-                    text = "월 5,000원으로 광고 없이 바로 연결",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Button(
-                onClick = onUpgradeClick,
+        } else {
+            BoxWithConstraints(
                 modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("banner_upgrade_premium_button"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = HelpCtaGold,
-                    contentColor = Color(0xFF1F1600)
-                ),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                shape = MaterialTheme.shapes.small
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Star,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("광고 제거", style = MaterialTheme.typography.labelMedium)
+                val isSdkInitialized by AdMobInitializer.isInitialized.collectAsStateWithLifecycle()
+                val adWidthDp = maxWidth.value.toInt().coerceAtLeast(320)
+                val adView = remember(context, adUnitId, adWidthDp) {
+                    runCatching {
+                        AdView(context).apply {
+                            this.adUnitId = adUnitId
+                            setAdSize(
+                                AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+                                    context,
+                                    adWidthDp
+                                )
+                            )
+                        }
+                    }.getOrNull()
+                }
+
+                if (adView != null) {
+                    LaunchedEffect(adView, isSdkInitialized) {
+                        if (isSdkInitialized) {
+                            runCatching { adView.loadAd(AdRequest.Builder().build()) }
+                        }
+                    }
+
+                    DisposableEffect(lifecycleOwner, adView) {
+                        val observer = LifecycleEventObserver { _, event ->
+                            when (event) {
+                                Lifecycle.Event.ON_RESUME -> runCatching { adView.resume() }
+                                Lifecycle.Event.ON_PAUSE -> runCatching { adView.pause() }
+                                else -> Unit
+                            }
+                        }
+                        lifecycleOwner.lifecycle.addObserver(observer)
+                        onDispose {
+                            lifecycleOwner.lifecycle.removeObserver(observer)
+                            runCatching { adView.destroy() }
+                        }
+                    }
+
+                    AndroidView(
+                        factory = { adView },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }

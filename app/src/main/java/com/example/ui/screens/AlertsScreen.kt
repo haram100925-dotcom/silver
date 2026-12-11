@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,9 +22,7 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -37,18 +34,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.local.RemoteSupportLogEntity
-import com.example.data.preferences.UserPreferences
 import com.example.data.repository.EssentialAppInfo
 import com.example.service.RemoteSupportSessionState
 import com.example.ui.components.AdBannerFooter
 import com.example.ui.components.SeniorTopBar
-import com.example.ui.theme.HelpCtaDarkText
-import com.example.ui.theme.HelpCtaGold
 import com.example.ui.theme.LocalSeniorThemeConfig
 import com.example.ui.theme.SuccessGreen
 import java.text.SimpleDateFormat
@@ -59,14 +52,12 @@ import java.util.Locale
 fun AlertsScreen(
     essentialApps: List<EssentialAppInfo>,
     supportLogs: List<RemoteSupportLogEntity>,
-    preferences: UserPreferences,
     remoteSessionState: RemoteSupportSessionState,
     isSpeaking: Boolean,
     onReadAloud: (String) -> Unit,
     onOpenEssentialApps: () -> Unit,
     onOpenEmergency: () -> Unit,
     onOpenRemoteSupport: () -> Unit,
-    onOpenPremium: () -> Unit,
     onBack: () -> Unit
 ) {
     val themeConfig = LocalSeniorThemeConfig.current
@@ -259,57 +250,8 @@ fun AlertsScreen(
                     }
                 }
 
-                // Premium Card
-                if (!preferences.isPremium) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
-                        color = HelpCtaGold,
-                        border = if (themeConfig.isHighContrast) BorderStroke(2.5.dp, Color.Black) else null
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "광고 없는 효도폰 프리미엄",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = HelpCtaDarkText
-                                )
-                                Text(
-                                    text = "월 5,000원 · 원격지원 즉시 연결",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = HelpCtaDarkText
-                                )
-                            }
-                            Button(
-                                onClick = onOpenPremium,
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("alert_open_premium_button"),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF111827),
-                                    contentColor = Color.White
-                                ),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                shape = MaterialTheme.shapes.small
-                            ) {
-                                Icon(Icons.Filled.Star, contentDescription = null)
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("보기")
-                            }
-                        }
-                    }
-                }
-
                 AdBannerFooter(
-                    isPremium = preferences.isPremium,
-                    isEmergencyOrActiveRemote = remoteSessionState.isSharing,
-                    onUpgradeClick = onOpenPremium
+                    isEmergencyOrActiveRemote = remoteSessionState.isSharing
                 )
             }
         }
