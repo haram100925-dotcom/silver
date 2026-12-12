@@ -233,4 +233,21 @@ object IntentHelpers {
             null
         }
     }
+
+    fun openSystemDisplaySettings(context: Context) {
+        val intents = listOf(
+            Intent("android.settings.DISPLAY_SETTINGS"),
+            Intent("android.settings.SETTINGS")
+        )
+        for (intent in intents) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                context.startActivity(intent)
+                return
+            } catch (_: Exception) {
+                // Try next
+            }
+        }
+        Toast.makeText(context, "휴대폰 설정 화면을 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+    }
 }

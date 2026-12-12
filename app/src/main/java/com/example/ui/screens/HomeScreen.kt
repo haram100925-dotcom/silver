@@ -205,19 +205,6 @@ fun HomeScreen(
                 onClick = onOpenFamilyPhone
             ),
             MockupTileItem(
-                title = "큰 글씨·소리",
-                subtitle = "더 크게·더 자세히",
-                icon = null,
-                badgeText = "Aa",
-                cardBg = if (preferences.highContrastMode) Color.White else TileDisplayBg,
-                borderColor = if (preferences.highContrastMode) Color.Black else TileDisplayBorder,
-                iconTopColor = Color(0xFFA855F7),
-                iconBottomColor = TileDisplayAccent,
-                chevronColor = TileDisplayAccent,
-                testTag = "tile_display_settings",
-                onClick = onOpenDisplaySettings
-            ),
-            MockupTileItem(
                 title = "필수 앱",
                 subtitle = "카톡·네이버·유튜브",
                 icon = Icons.Filled.CalendarMonth,
@@ -228,18 +215,6 @@ fun HomeScreen(
                 chevronColor = Color(0xFF047857),
                 testTag = "tile_essential_apps",
                 onClick = onOpenEssentialApps
-            ),
-            MockupTileItem(
-                title = "긴급 119",
-                subtitle = "119·112",
-                icon = Icons.Filled.NotificationsActive,
-                cardBg = if (preferences.highContrastMode) Color.White else TileEmergencyBg,
-                borderColor = if (preferences.highContrastMode) Color.Black else TileEmergencyBorder,
-                iconTopColor = Color(0xFFFF6B6B),
-                iconBottomColor = TileEmergencyAccent,
-                chevronColor = TileEmergencyAccent,
-                testTag = "tile_emergency",
-                onClick = onOpenEmergency
             ),
             MockupTileItem(
                 title = "돋보기",
@@ -273,6 +248,31 @@ fun HomeScreen(
                 testTag = "tile_flashlight",
                 isHighlighted = isTorchOn,
                 onClick = onToggleTorch
+            ),
+            MockupTileItem(
+                title = "큰 글씨·소리",
+                subtitle = "더 크게·더 자세히",
+                icon = null,
+                badgeText = "Aa",
+                cardBg = if (preferences.highContrastMode) Color.White else TileDisplayBg,
+                borderColor = if (preferences.highContrastMode) Color.Black else TileDisplayBorder,
+                iconTopColor = Color(0xFFA855F7),
+                iconBottomColor = TileDisplayAccent,
+                chevronColor = TileDisplayAccent,
+                testTag = "tile_display_settings",
+                onClick = onOpenDisplaySettings
+            ),
+            MockupTileItem(
+                title = "긴급 119",
+                subtitle = "119·112",
+                icon = Icons.Filled.NotificationsActive,
+                cardBg = if (preferences.highContrastMode) Color.White else TileEmergencyBg,
+                borderColor = if (preferences.highContrastMode) Color.Black else TileEmergencyBorder,
+                iconTopColor = Color(0xFFFF6B6B),
+                iconBottomColor = TileEmergencyAccent,
+                chevronColor = TileEmergencyAccent,
+                testTag = "tile_emergency",
+                onClick = onOpenEmergency
             )
         )
     }

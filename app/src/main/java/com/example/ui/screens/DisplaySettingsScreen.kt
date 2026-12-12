@@ -178,6 +178,55 @@ fun DisplaySettingsScreen(
                     }
                 }
 
+                // System Display Settings Launcher Section
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(themeConfig.cardBorderWidth, themeConfig.cardBorderColor),
+                    tonalElevation = 2.dp
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Filled.FormatSize,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("휴대폰 전체 글자 크기 설정", style = MaterialTheme.typography.titleLarge)
+                        }
+
+                        Text(
+                            text = "휴대폰 안의 모든 앱과 글씨를 한 번에 크게 만들려면 아래 버튼을 눌러 휴대폰 디스플레이 설정 화면으로 이동하세요.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Button(
+                            onClick = { com.example.util.IntentHelpers.openSystemDisplaySettings(context) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .testTag("open_system_display_settings_button"),
+                            shape = MaterialTheme.shapes.medium,
+                            contentPadding = PaddingValues(vertical = 16.dp)
+                        ) {
+                            Icon(Icons.Filled.FormatSize, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "휴대폰 전체 [글자 크기/디스플레이 설정] 열기",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                        }
+                    }
+                }
+
                 // High Contrast Section
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -218,76 +267,6 @@ fun DisplaySettingsScreen(
                             onCheckedChange = onSetHighContrast,
                             modifier = Modifier.testTag("high_contrast_switch")
                         )
-                    }
-                }
-
-                // TTS Voice Rate Section
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(themeConfig.cardBorderWidth, themeConfig.cardBorderColor),
-                    tonalElevation = 2.dp
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.VolumeUp,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("음성 안내 말하기 속도", style = MaterialTheme.typography.titleLarge)
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf(
-                                "천천히" to 0.76f,
-                                "보통" to 0.88f,
-                                "빠르게" to 1.05f
-                            ).forEach { (label, rate) ->
-                                val selected = kotlin.math.abs(preferences.ttsSpeechRate - rate) < 0.05f
-                                FilledTonalButton(
-                                    onClick = { onSetSpeechRate(rate) },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("tts_rate_$label"),
-                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = if (selected) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.surfaceVariant,
-                                        contentColor = if (selected) Color.White
-                                        else MaterialTheme.colorScheme.onSurface
-                                    ),
-                                    shape = MaterialTheme.shapes.small
-                                ) {
-                                    Text(label, style = MaterialTheme.typography.labelLarge)
-                                }
-                            }
-                        }
-
-                        Button(
-                            onClick = {
-                                onReadAloud("안녕하세요. 노인 필수 앱 음성 안내 목소리입니다. 지금 속도가 듣기 편하신가요?")
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .minimumInteractiveComponentSize()
-                                .testTag("test_tts_voice_button"),
-                            shape = MaterialTheme.shapes.medium
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("목소리 미리 듣기", style = MaterialTheme.typography.labelLarge)
-                        }
                     }
                 }
 
