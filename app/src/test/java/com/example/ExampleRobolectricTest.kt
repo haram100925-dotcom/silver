@@ -282,9 +282,10 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("remote_consent_checkbox").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("top_back_button").performClick()
 
-        // Open DisplaySettings from Home header and verify 5,000 KRW premium upsell is completely removed
+        // Open DisplaySettings from Home header and verify both in-app font scaling and system display settings launcher exist
         composeTestRule.onNodeWithTag("header_settings_button").performScrollTo().performClick()
         composeTestRule.onNodeWithTag("font_level_EXTRA_LARGE").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("open_system_display_settings_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("high_contrast_switch").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("pin_widget_settings_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("settings_open_premium_button").assertDoesNotExist()
@@ -470,14 +471,14 @@ class ExampleRobolectricTest {
 
         // Top widget nudge is positioned above Row 1
         assert(nudgeBounds.top < familyBounds.top) { "nudge=$nudgeBounds, family=$familyBounds" }
-        // Row 1: 가족 전화 | 큰 글씨·소리
-        assert(kotlin.math.abs(familyBounds.top - displayBounds.top) < 5f) { "family=$familyBounds, display=$displayBounds" }
-        // Row 2: 필수 앱 | 긴급 119
-        assert(kotlin.math.abs(appsBounds.top - emergencyBounds.top) < 5f) { "apps=$appsBounds, emergency=$emergencyBounds" }
-        assert(appsBounds.top > familyBounds.top) { "family=$familyBounds, apps=$appsBounds, nudge=$nudgeBounds, magnifier=$magnifierBounds" }
-        // Row 3 (bottom): 돋보기 | 손전등
+        // Row 1: 가족 전화 | 필수 앱
+        assert(kotlin.math.abs(familyBounds.top - appsBounds.top) < 5f) { "family=$familyBounds, apps=$appsBounds" }
+        // Row 2: 돋보기 | 손전등
         assert(kotlin.math.abs(magnifierBounds.top - flashlightBounds.top) < 5f) { "magnifier=$magnifierBounds, flashlight=$flashlightBounds" }
-        assert(magnifierBounds.top > appsBounds.top) { "apps=$appsBounds, magnifier=$magnifierBounds" }
+        assert(magnifierBounds.top > familyBounds.top) { "family=$familyBounds, magnifier=$magnifierBounds" }
+        // Row 3: 큰 글씨·소리 | 긴급 119
+        assert(kotlin.math.abs(displayBounds.top - emergencyBounds.top) < 5f) { "display=$displayBounds, emergency=$emergencyBounds" }
+        assert(displayBounds.top > magnifierBounds.top) { "magnifier=$magnifierBounds, display=$displayBounds" }
     }
 
     @Test
