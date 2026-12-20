@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.Toast
@@ -23,6 +24,7 @@ import com.example.data.preferences.UserPreferences
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.service.FlashlightHelper
 import com.example.service.SeniorWeatherService
+import com.example.ui.theme.WidgetFontScaleLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -155,7 +157,8 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
                         isTorchOn = isTorchOn,
                         weatherEmoji = prefs.widgetWeatherEmoji,
                         weatherSummary = prefs.widgetWeatherSummary,
-                        weatherShort = prefs.widgetWeatherShort
+                        weatherShort = prefs.widgetWeatherShort,
+                        widgetFontScale = prefs.widgetFontScaleLevel
                     )
                     appWidgetManager.updateAppWidget(appWidgetId, views)
                 }
@@ -190,7 +193,8 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
                     isTorchOn = FlashlightHelper.isTorchOn.value,
                     weatherEmoji = prefs.widgetWeatherEmoji,
                     weatherSummary = prefs.widgetWeatherSummary,
-                    weatherShort = prefs.widgetWeatherShort
+                    weatherShort = prefs.widgetWeatherShort,
+                    widgetFontScale = prefs.widgetFontScaleLevel
                 )
                 appWidgetManager.updateAppWidget(appWidgetId, views)
             } finally {
@@ -215,7 +219,7 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
         private const val REQUEST_CODE_GUARDIAN_2 = 2002
         private const val REQUEST_CODE_ADD_FAMILY_1 = 2101
         private const val REQUEST_CODE_ADD_FAMILY_2 = 2102
-        private const val REQUEST_CODE_EMERGENCY_119 = 3001
+        private const val REQUEST_CODE_FAMILY_LIST = 3001
         private const val REQUEST_CODE_TOGGLE_TORCH = 3002
         private const val REQUEST_CODE_ESSENTIAL_APPS = 4001
         private const val REQUEST_CODE_AI_ASK = 4002
@@ -248,10 +252,42 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
                     isTorchOn = isTorchOn,
                     weatherEmoji = prefs.widgetWeatherEmoji,
                     weatherSummary = prefs.widgetWeatherSummary,
-                    weatherShort = prefs.widgetWeatherShort
+                    weatherShort = prefs.widgetWeatherShort,
+                    widgetFontScale = prefs.widgetFontScaleLevel
                 )
                 manager.updateAppWidget(appWidgetId, views)
             }
+        }
+
+        private fun applyWidgetFontScale(views: RemoteViews, fontScale: WidgetFontScaleLevel) {
+            val m = fontScale.multiplier
+            fun setDp(viewId: Int, baseDp: Float) {
+                views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_DIP, baseDp * m)
+            }
+            // Clock & weather header
+            setDp(R.id.widget_ampm_clock, 18f)
+            setDp(R.id.widget_time_clock, 34f)
+            setDp(R.id.widget_date_clock, 15f)
+            setDp(R.id.widget_open_home_badge, 13f)
+            setDp(R.id.widget_weather_emoji, 24f)
+            setDp(R.id.widget_weather_summary, 19f)
+            setDp(R.id.widget_weather_refresh_hint, 19f)
+            // Primary guardians
+            setDp(R.id.widget_guardian_1_badge, 14f)
+            setDp(R.id.widget_guardian_1_name, 23f)
+            setDp(R.id.widget_guardian_1_sub, 14f)
+            setDp(R.id.widget_guardian_2_badge, 14f)
+            setDp(R.id.widget_guardian_2_name, 23f)
+            setDp(R.id.widget_guardian_2_sub, 14f)
+            // Action buttons
+            setDp(R.id.widget_family_list_title, 23f)
+            setDp(R.id.widget_family_list_sub, 14f)
+            setDp(R.id.widget_flashlight_title, 23f)
+            setDp(R.id.widget_flashlight_sub, 14f)
+            setDp(R.id.widget_essential_apps_title, 23f)
+            setDp(R.id.widget_essential_apps_sub, 14f)
+            setDp(R.id.widget_ai_ask_title, 21f)
+            setDp(R.id.widget_ai_ask_sub, 14f)
         }
 
         fun buildRemoteViews(
@@ -262,11 +298,13 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
             isTorchOn: Boolean = FlashlightHelper.isTorchOn.value,
             weatherEmoji: String = "🌤️",
             weatherSummary: String = "오늘 날씨 확인 · 눌러서 새로고침",
-            weatherShort: String = "날씨 확인 ↻"
+            weatherShort: String = "날씨 확인 ↻",
+            widgetFontScale: WidgetFontScaleLevel = WidgetFontScaleLevel.NORMAL
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_senior_home)
             val minHeightDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 290) ?: 290
             val isCompactHeight = minHeightDp in 1..295
+            applyWidgetFontScale(views, widgetFontScale)
 
             // Theme styling (Normal vs High Contrast)
             views.setInt(
@@ -363,19 +401,17 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
                 addRequestCode = REQUEST_CODE_ADD_FAMILY_2
             )
 
-            // Button 3: Emergency 119 -> direct dialer screen without popup
-            val dial119Intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:119")).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            val dial119PendingIntent = PendingIntent.getActivity(
-                context,
-                REQUEST_CODE_EMERGENCY_119,
-                dial119Intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            // Button 3: Family Phone List -> open FamilyPhoneScreen (shows all contacts + quick 119/112)
+            views.setOnClickPendingIntent(
+                R.id.widget_family_list_card,
+                createMainActivityPendingIntent(
+                    context = context,
+                    requestCode = REQUEST_CODE_FAMILY_LIST,
+                    widgetAction = ACTION_OPEN_FAMILY_PHONE
+                )
             )
-            views.setOnClickPendingIntent(R.id.widget_emergency_119_card, dial119PendingIntent)
             views.setViewVisibility(
-                R.id.widget_emergency_119_sub,
+                R.id.widget_family_list_sub,
                 if (isCompactHeight) View.GONE else View.VISIBLE
             )
 
@@ -543,6 +579,12 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
             return count
         }
 
+        suspend fun refreshAllWidgetsNow(context: Context) {
+            withContext(Dispatchers.IO) {
+                renderAllExistingWidgets(context)
+            }
+        }
+
         fun updateAllWidgets(context: Context) {
             val appContext = context.applicationContext
             val manager = AppWidgetManager.getInstance(appContext)
@@ -602,7 +644,8 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
             highContrast: Boolean = false,
             weatherEmoji: String = "🌤️",
             weatherSummary: String = "오늘 날씨 확인 · 눌러서 새로고침",
-            weatherShort: String = "날씨 확인 ↻"
+            weatherShort: String = "날씨 확인 ↻",
+            widgetFontScale: WidgetFontScaleLevel = WidgetFontScaleLevel.NORMAL
         ): Boolean {
             if (!isPinSupported(context)) return false
             val appContext = context.applicationContext
@@ -627,6 +670,7 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
 
             // 2) Fallback for Android 8-11 launchers that require EXTRA_APPWIDGET_PREVIEW (without PendingIntents!)
             val staticPreview = RemoteViews(appContext.packageName, R.layout.widget_senior_home).apply {
+                applyWidgetFontScale(this, widgetFontScale)
                 setTextViewText(R.id.widget_weather_emoji, weatherEmoji)
                 setTextViewText(R.id.widget_weather_summary, weatherShort)
                 topGuardians.getOrNull(0)?.let { setTextViewText(R.id.widget_guardian_1_name, it.name) }
