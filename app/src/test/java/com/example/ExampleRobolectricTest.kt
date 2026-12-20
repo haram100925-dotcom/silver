@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.FamilyContactEntity
@@ -63,7 +64,7 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `home widget binds top 2 primary guardians clock weather 119 flashlight essential apps ai ask`() {
+    fun `home widget binds top 2 primary guardians clock weather family list flashlight essential apps ai ask`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val guardians = listOf(
             FamilyContactEntity(id = 1, name = "김철수", relationship = "큰아들", phoneNumber = "010-1111-2222", isPrimaryHelp = true),
@@ -84,7 +85,8 @@ class ExampleRobolectricTest {
         val inflatedFull = fullViews.apply(context, FrameLayout(context))
         assertEquals("김철수", inflatedFull.findViewById<TextView>(R.id.widget_guardian_1_name).text.toString())
         assertEquals("김영희", inflatedFull.findViewById<TextView>(R.id.widget_guardian_2_name).text.toString())
-        assertEquals("긴급 119", inflatedFull.findViewById<TextView>(R.id.widget_emergency_119_title).text.toString())
+        assertEquals("가족 전화", inflatedFull.findViewById<TextView>(R.id.widget_family_list_title).text.toString())
+        assertEquals("전체 목록 · 119", inflatedFull.findViewById<TextView>(R.id.widget_family_list_sub).text.toString())
         assertEquals("손전등 켜짐", inflatedFull.findViewById<TextView>(R.id.widget_flashlight_title).text.toString())
         assertEquals("필수 앱", inflatedFull.findViewById<TextView>(R.id.widget_essential_apps_title).text.toString())
         assertEquals("AI 물어보기", inflatedFull.findViewById<TextView>(R.id.widget_ai_ask_title).text.toString())
@@ -97,7 +99,7 @@ class ExampleRobolectricTest {
         assertEquals("h:mm", timeClock.format12Hour.toString())
         assertEquals("HH:mm", timeClock.format24Hour.toString())
         assertEquals(1, timeClock.maxLines)
-        assertEquals(View.VISIBLE, inflatedFull.findViewById<View>(R.id.widget_emergency_119_sub).visibility)
+        assertEquals(View.VISIBLE, inflatedFull.findViewById<View>(R.id.widget_family_list_sub).visibility)
 
         val compactViews = SeniorHomeWidgetProvider.buildRemoteViews(
             context = context,
@@ -112,10 +114,11 @@ class ExampleRobolectricTest {
         val inflatedCompact = compactViews.apply(context, FrameLayout(context))
         assertEquals("보호자 등록", inflatedCompact.findViewById<TextView>(R.id.widget_guardian_1_name).text.toString())
         assertEquals("가족 추가", inflatedCompact.findViewById<TextView>(R.id.widget_guardian_2_name).text.toString())
+        assertEquals("가족 전화", inflatedCompact.findViewById<TextView>(R.id.widget_family_list_title).text.toString())
         assertEquals("손전등", inflatedCompact.findViewById<TextView>(R.id.widget_flashlight_title).text.toString())
         assertEquals("🌧️", inflatedCompact.findViewById<TextView>(R.id.widget_weather_emoji).text.toString())
         assertEquals("부산 11° · 비", inflatedCompact.findViewById<TextView>(R.id.widget_weather_summary).text.toString())
-        assertEquals(View.GONE, inflatedCompact.findViewById<View>(R.id.widget_emergency_119_sub).visibility)
+        assertEquals(View.GONE, inflatedCompact.findViewById<View>(R.id.widget_family_list_sub).visibility)
         assertEquals(View.GONE, inflatedCompact.findViewById<View>(R.id.widget_flashlight_sub).visibility)
         assertEquals(View.GONE, inflatedCompact.findViewById<View>(R.id.widget_essential_apps_sub).visibility)
         assertEquals(View.GONE, inflatedCompact.findViewById<View>(R.id.widget_ai_ask_sub).visibility)
@@ -161,6 +164,26 @@ class ExampleRobolectricTest {
             scenario.onActivity { activity ->
                 assertNotNull(activity)
             }
+        }
+    }
+
+    @Test
+    fun `widget family phone extra navigates to family list screen with quick 119 and 112 buttons`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(
+                SeniorHomeWidgetProvider.EXTRA_WIDGET_ACTION,
+                SeniorHomeWidgetProvider.ACTION_OPEN_FAMILY_PHONE
+            )
+        }
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                assertNotNull(activity)
+            }
+            composeTestRule.waitForIdle()
+            composeTestRule.onNodeWithTag("family_quick_119_button").assertIsDisplayed()
+            composeTestRule.onNodeWithTag("family_quick_112_button").assertIsDisplayed()
+            composeTestRule.onNodeWithTag("pick_from_contacts_button").assertIsDisplayed()
         }
     }
 
@@ -493,5 +516,84 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("add_family_contact_fab").assertIsDisplayed()
         composeTestRule.onNodeWithTag("empty_add_contact_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("empty_add_contact_button").assertTextContains("가족 연락처 직접 입력하기", substring = true)
+    }
+
+    @Test
+    fun `widget font scale applies fixed dp sizes independent of large system font scale`() {
+        val baseContext = ApplicationProvider.getApplicationContext<Context>()
+        val largeFontConfig = android.content.res.Configuration(baseContext.resources.configuration).apply {
+            fontScale = 2.0f
+        }
+        val largeFontContext = baseContext.createConfigurationContext(largeFontConfig)
+        val density = largeFontContext.resources.displayMetrics.density
+
+        val smallViews = SeniorHomeWidgetProvider.buildRemoteViews(
+            context = largeFontContext,
+            topGuardians = emptyList(),
+            highContrast = false,
+            widgetFontScale = com.example.ui.theme.WidgetFontScaleLevel.SMALL
+        )
+        val normalViews = SeniorHomeWidgetProvider.buildRemoteViews(
+            context = largeFontContext,
+            topGuardians = emptyList(),
+            highContrast = false,
+            widgetFontScale = com.example.ui.theme.WidgetFontScaleLevel.NORMAL
+        )
+        val inflatedSmall = smallViews.apply(largeFontContext, FrameLayout(largeFontContext))
+        val inflatedNormal = normalViews.apply(largeFontContext, FrameLayout(largeFontContext))
+
+        val smallTitlePx = inflatedSmall.findViewById<TextView>(R.id.widget_family_list_title).textSize
+        val normalTitlePx = inflatedNormal.findViewById<TextView>(R.id.widget_family_list_title).textSize
+        val smallClockPx = inflatedSmall.findViewById<TextView>(R.id.widget_time_clock).textSize
+        val normalClockPx = inflatedNormal.findViewById<TextView>(R.id.widget_time_clock).textSize
+
+        // Fixed dp scaling: normal title stays 23dp regardless of system fontScale = 2.0f
+        assertEquals(23f * density, normalTitlePx, 0.5f)
+        assertEquals(34f * density, normalClockPx, 0.5f)
+        assertEquals(23f * 0.78f * density, smallTitlePx, 0.5f)
+        assert(smallTitlePx < normalTitlePx) { "small=$smallTitlePx, normal=$normalTitlePx" }
+        assert(smallClockPx < normalClockPx) { "smallClock=$smallClockPx, normalClock=$normalClockPx" }
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w412dp-h915dp")
+    fun `display settings exposes separate widget font size controls and updates live preview`() {
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("header_settings_button").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("widget_font_level_SMALL").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("widget_font_level_NORMAL").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("widget_font_level_LARGE").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("widget_font_level_EXTRA_LARGE").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("widget_font_preview_card").performScrollTo().assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("widget_font_level_SMALL").performScrollTo().performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5000L) {
+            composeTestRule
+                .onAllNodesWithTag("widget_font_preview_label")
+                .fetchSemanticsNodes()
+                .any { node ->
+                    node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
+                        ?.any { it.text.contains("작게") } == true
+                }
+        }
+        composeTestRule.onNodeWithTag("widget_font_preview_label").assertTextContains("위젯 미리보기 (작게)", substring = true)
+    }
+
+    @Test
+    fun `admob ids always resolve to production ids and never google test ids`() {
+        assertEquals(
+            "ca-app-pub-2281115817010682/2591752040",
+            com.example.ui.components.resolveBannerAdUnitId("")
+        )
+        assertEquals(
+            "ca-app-pub-2281115817010682/2591752040",
+            com.example.ui.components.resolveBannerAdUnitId("ca-app-pub-3940256099942544/6300978111")
+        )
+        assertFalse(BuildConfig.ADMOB_APP_ID.startsWith("ca-app-pub-3940256099942544"))
+        assertFalse(BuildConfig.ADMOB_BANNER_AD_UNIT_ID.startsWith("ca-app-pub-3940256099942544"))
+        assertEquals("ca-app-pub-2281115817010682~8630867584", BuildConfig.ADMOB_APP_ID)
+        assertEquals("ca-app-pub-2281115817010682/2591752040", BuildConfig.ADMOB_BANNER_AD_UNIT_ID)
     }
 }

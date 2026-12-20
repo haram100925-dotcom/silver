@@ -42,6 +42,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.local.FamilyContactEntity
 import com.example.data.preferences.UserPreferences
@@ -51,6 +58,7 @@ import com.example.ui.components.SeniorTopBar
 import com.example.ui.components.rememberWidgetPinTrigger
 import com.example.ui.theme.FontScaleLevel
 import com.example.ui.theme.LocalSeniorThemeConfig
+import com.example.ui.theme.WidgetFontScaleLevel
 import com.example.widget.SeniorHomeWidgetProvider
 
 @Composable
@@ -60,6 +68,7 @@ fun DisplaySettingsScreen(
     remoteSessionState: RemoteSupportSessionState,
     isSpeaking: Boolean,
     onSetFontScale: (FontScaleLevel) -> Unit,
+    onSetWidgetFontScale: (WidgetFontScaleLevel) -> Unit = {},
     onSetHighContrast: (Boolean) -> Unit,
     onSetSpeechRate: (Float) -> Unit,
     onReadAloud: (String) -> Unit,
@@ -86,7 +95,7 @@ fun DisplaySettingsScreen(
                 onBack = onBack,
                 onReadAloud = {
                     onReadAloud(
-                        "큰 글씨와 소리 설정 화면입니다. 글자 크기를 보통, 크게, 아주 크게 중에서 고르실 수 있고, 검은 테두리가 선명한 고대비 화면과 음성 읽기 속도도 조절할 수 있습니다."
+                        "큰 글씨와 소리 설정 화면입니다. 앱 글자 크기와 바탕화면 위젯 글자 크기를 따로 조절할 수 있습니다. 휴대폰 전체 글자 크기가 커서 위젯 글씨가 잘릴 때는 위젯 글자 크기를 작게로 눌러주세요."
                     )
                 },
                 isSpeaking = isSpeaking
@@ -270,7 +279,7 @@ fun DisplaySettingsScreen(
                     }
                 }
 
-                // Home Screen Widget Pin Section
+                // Widget Font Size Section (independent from Android system fontScale)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
@@ -282,7 +291,7 @@ fun DisplaySettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -291,13 +300,174 @@ fun DisplaySettingsScreen(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("바탕화면 4×4 초대형 위젯", style = MaterialTheme.typography.titleLarge)
+                            Text("바탕화면 위젯 글자 크기", style = MaterialTheme.typography.titleLarge)
                         }
+
+                        Text(
+                            text = "휴대폰 전체 글자 크기와 상관없이 위젯 글씨만 따로 조절합니다. 글씨가 너무 커서 잘릴 때는 [작게]를 눌러주세요.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        // 2x2 large touch target grid so labels never wrap or clip at large app font scales
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            WidgetFontScaleLevel.entries.chunked(2).forEach { rowLevels ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    rowLevels.forEach { level ->
+                                        val selected = preferences.widgetFontScaleLevel == level
+                                        Button(
+                                            onClick = { onSetWidgetFontScale(level) },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("widget_font_level_${level.name}"),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = if (selected) MaterialTheme.colorScheme.primary
+                                                else MaterialTheme.colorScheme.surfaceVariant,
+                                                contentColor = if (selected) Color.White
+                                                else MaterialTheme.colorScheme.onSurface
+                                            ),
+                                            shape = MaterialTheme.shapes.medium,
+                                            contentPadding = PaddingValues(vertical = 14.dp)
+                                        ) {
+                                            Text(level.label, style = MaterialTheme.typography.labelLarge)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Fixed-density live preview matching the actual widget dp sizing
+                        val baseDensity = LocalDensity.current
+                        val previewMultiplier = preferences.widgetFontScaleLevel.multiplier
+                        CompositionLocalProvider(
+                            LocalDensity provides Density(density = baseDensity.density, fontScale = 1f)
+                        ) {
+                            Surface(
+                                color = Color(0xFFEFF6FF),
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, Color(0xFF93C5FD)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("widget_font_preview_card")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = "위젯 미리보기 (${preferences.widgetFontScaleLevel.label}) · ${preferences.widgetFontScaleLevel.summary}",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF1E3A8A),
+                                        modifier = Modifier.testTag("widget_font_preview_label")
+                                    )
+                                    Surface(
+                                        color = Color.White,
+                                        shape = RoundedCornerShape(12.dp),
+                                        border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.Bottom,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Row(verticalAlignment = Alignment.Bottom) {
+                                                Text(
+                                                    text = "오전 ",
+                                                    fontSize = (18f * previewMultiplier).sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFF1D4ED8),
+                                                    maxLines = 1
+                                                )
+                                                Text(
+                                                    text = "10:30",
+                                                    fontSize = (34f * previewMultiplier).sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFF0F2C67),
+                                                    maxLines = 1
+                                                )
+                                            }
+                                            Text(
+                                                text = "☀️ 서울 14°",
+                                                fontSize = (15f * previewMultiplier).sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF0F2C67),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .background(Color(0xFF15803D), RoundedCornerShape(12.dp))
+                                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        ) {
+                                            Column {
+                                                Text(
+                                                    text = "큰아들 · 전화",
+                                                    fontSize = (14f * previewMultiplier).sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFFDCFCE7),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    text = "김철수",
+                                                    fontSize = (23f * previewMultiplier).sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color.White,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .background(Color(0xFF0F766E), RoundedCornerShape(12.dp))
+                                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        ) {
+                                            Column {
+                                                Text(
+                                                    text = "가족 전화",
+                                                    fontSize = (23f * previewMultiplier).sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color.White,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    text = "전체 목록 · 119",
+                                                    fontSize = (14f * previewMultiplier).sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFFCCFBF1),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         Text(
                             text = if (activeWidgetCount > 0) {
-                                "현재 바탕화면에 위젯 ${activeWidgetCount}개가 적용되어 있습니다. 위젯을 길게 누르면 화면 전체 크기로도 더 키울 수 있습니다."
+                                "현재 바탕화면에 위젯 ${activeWidgetCount}개가 적용되어 있으며, 버튼을 누르면 바로 크기가 바뀝니다."
                             } else {
-                                "큰 시계·오늘 날씨와 주 보호자 2명, 긴급 119, 손전등, 필수 앱, AI 물어보기 6개 버튼을 4×4 초대형으로 바탕화면에 바로 적용할 수 있습니다."
+                                "큰 시계·오늘 날씨와 주 보호자 2명, 가족 전화 목록, 손전등, 필수 앱, AI 물어보기 6개 버튼을 4×4 초대형으로 바탕화면에 바로 적용할 수 있습니다."
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

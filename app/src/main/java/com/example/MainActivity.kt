@@ -112,6 +112,9 @@ fun SeniorHelperApp(
             }
             SeniorHomeWidgetProvider.ACTION_OPEN_FAMILY_PHONE -> {
                 navController.navigate(NavRoutes.FAMILY_PHONE) {
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        saveState = false
+                    }
                     launchSingleTop = true
                 }
                 onConsumeWidgetAction()
@@ -259,6 +262,7 @@ fun SeniorHelperApp(
                             remoteSessionState = remoteSessionState,
                             isSpeaking = isSpeaking,
                             onSetFontScale = viewModel::setFontScaleLevel,
+                            onSetWidgetFontScale = viewModel::setWidgetFontScaleLevel,
                             onSetHighContrast = viewModel::setHighContrast,
                             onSetSpeechRate = viewModel::setTtsSpeechRate,
                             onReadAloud = viewModel::speak,

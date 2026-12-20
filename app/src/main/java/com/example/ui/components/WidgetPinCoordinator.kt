@@ -180,7 +180,8 @@ fun rememberWidgetPinTrigger(
                     highContrast = preferences.highContrastMode,
                     weatherEmoji = preferences.widgetWeatherEmoji,
                     weatherSummary = preferences.widgetWeatherSummary,
-                    weatherShort = preferences.widgetWeatherShort
+                    weatherShort = preferences.widgetWeatherShort,
+                    widgetFontScale = preferences.widgetFontScaleLevel
                 )
                 if (requested) {
                     awaitingPinPopup = true

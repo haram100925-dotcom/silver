@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.ui.theme.FontScaleLevel
+import com.example.ui.theme.WidgetFontScaleLevel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -28,7 +29,8 @@ data class UserPreferences(
     val widgetWeatherShort: String = "날씨 확인 ↻",
     val widgetWeatherUpdatedAt: Long = 0L,
     val customAppsJson: String? = null,
-    val essentialAppsOrderJson: String? = null
+    val essentialAppsOrderJson: String? = null,
+    val widgetFontScaleLevel: WidgetFontScaleLevel = WidgetFontScaleLevel.NORMAL
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -46,11 +48,15 @@ class UserPreferencesRepository(private val context: Context) {
         val WIDGET_WEATHER_UPDATED_AT = longPreferencesKey("widget_weather_updated_at")
         val CUSTOM_APPS_JSON = stringPreferencesKey("custom_essential_apps_json")
         val ESSENTIAL_APPS_ORDER_JSON = stringPreferencesKey("essential_apps_order_json")
+        val WIDGET_FONT_SCALE_LEVEL = stringPreferencesKey("widget_font_scale_level")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
         val fontLevelName = prefs[Keys.FONT_SCALE_LEVEL] ?: FontScaleLevel.EXTRA_LARGE.name
         val fontLevel = runCatching { FontScaleLevel.valueOf(fontLevelName) }.getOrDefault(FontScaleLevel.EXTRA_LARGE)
+        val widgetFontLevelName = prefs[Keys.WIDGET_FONT_SCALE_LEVEL] ?: WidgetFontScaleLevel.NORMAL.name
+        val widgetFontLevel = runCatching { WidgetFontScaleLevel.valueOf(widgetFontLevelName) }
+            .getOrDefault(WidgetFontScaleLevel.NORMAL)
         UserPreferences(
             fontScaleLevel = fontLevel,
             highContrastMode = prefs[Keys.HIGH_CONTRAST] ?: false,
@@ -63,12 +69,17 @@ class UserPreferencesRepository(private val context: Context) {
             widgetWeatherShort = prefs[Keys.WIDGET_WEATHER_SHORT] ?: "날씨 확인 ↻",
             widgetWeatherUpdatedAt = prefs[Keys.WIDGET_WEATHER_UPDATED_AT] ?: 0L,
             customAppsJson = prefs[Keys.CUSTOM_APPS_JSON],
-            essentialAppsOrderJson = prefs[Keys.ESSENTIAL_APPS_ORDER_JSON]
+            essentialAppsOrderJson = prefs[Keys.ESSENTIAL_APPS_ORDER_JSON],
+            widgetFontScaleLevel = widgetFontLevel
         )
     }
 
     suspend fun setFontScaleLevel(level: FontScaleLevel) {
         context.dataStore.edit { it[Keys.FONT_SCALE_LEVEL] = level.name }
+    }
+
+    suspend fun setWidgetFontScaleLevel(level: WidgetFontScaleLevel) {
+        context.dataStore.edit { it[Keys.WIDGET_FONT_SCALE_LEVEL] = level.name }
     }
 
     suspend fun setHighContrastMode(enabled: Boolean) {

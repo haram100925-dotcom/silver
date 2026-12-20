@@ -19,6 +19,13 @@ enum class FontScaleLevel(val label: String, val multiplier: Float) {
     EXTRA_LARGE("아주 크게", 1.42f)
 }
 
+enum class WidgetFontScaleLevel(val label: String, val multiplier: Float, val summary: String) {
+    SMALL("작게", 0.78f, "글씨가 잘리지 않게 아담하게 표시합니다."),
+    NORMAL("보통", 1.0f, "표준 크기로 깔끔하게 표시합니다."),
+    LARGE("크게", 1.12f, "조금 더 크고 시원하게 표시합니다."),
+    EXTRA_LARGE("아주 크게", 1.24f, "넓은 바탕화면에 맞춰 아주 크게 표시합니다.")
+}
+
 data class SeniorThemeConfig(
     val isHighContrast: Boolean = false,
     val fontScaleLevel: FontScaleLevel = FontScaleLevel.EXTRA_LARGE,

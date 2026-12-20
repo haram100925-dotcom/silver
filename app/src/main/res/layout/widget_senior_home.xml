@@ -45,7 +45,7 @@
                     android:paddingBottom="3dp"
                     android:singleLine="true"
                     android:textColor="#1D4ED8"
-                    android:textSize="18sp"
+                    android:textSize="18dp"
                     android:textStyle="bold" />
 
                 <TextClock
@@ -60,7 +60,7 @@
                     android:maxLines="1"
                     android:singleLine="true"
                     android:textColor="#0F2C67"
-                    android:textSize="34sp"
+                    android:textSize="34dp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -84,7 +84,7 @@
                     android:maxLines="1"
                     android:singleLine="true"
                     android:textColor="#1D4ED8"
-                    android:textSize="15sp"
+                    android:textSize="15dp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -101,7 +101,7 @@
                     android:singleLine="true"
                     android:text="효도폰 열기"
                     android:textColor="#0F2C67"
-                    android:textSize="13sp"
+                    android:textSize="13dp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -127,7 +127,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="🌤️"
-                android:textSize="24sp" />
+                android:textSize="24dp" />
 
             <TextView
                 android:id="@+id/widget_weather_summary"
@@ -139,7 +139,7 @@
                 android:maxLines="1"
                 android:text="오늘 날씨 확인 · 눌러서 새로고침"
                 android:textColor="#0F2C67"
-                android:textSize="19sp"
+                android:textSize="19dp"
                 android:textStyle="bold" />
 
             <TextView
@@ -149,7 +149,7 @@
                 android:layout_marginStart="6dp"
                 android:text="↻"
                 android:textColor="#1D4ED8"
-                android:textSize="19sp"
+                android:textSize="19dp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
@@ -200,7 +200,7 @@
                     android:maxLines="1"
                     android:text="주 보호자 1"
                     android:textColor="#DCFCE7"
-                    android:textSize="14sp"
+                    android:textSize="14dp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -213,7 +213,7 @@
                 android:maxLines="1"
                 android:text="보호자 등록"
                 android:textColor="#FFFFFF"
-                android:textSize="23sp"
+                android:textSize="23dp"
                 android:textStyle="bold" />
 
             <TextView
@@ -225,7 +225,7 @@
                 android:maxLines="1"
                 android:text="눌러서 등록"
                 android:textColor="#ECFDF5"
-                android:textSize="14sp" />
+                android:textSize="14dp" />
         </LinearLayout>
 
         <!-- 버튼 2: 주 보호자 2 -->
@@ -267,7 +267,7 @@
                     android:maxLines="1"
                     android:text="주 보호자 2"
                     android:textColor="#065F46"
-                    android:textSize="14sp"
+                    android:textSize="14dp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -280,7 +280,7 @@
                 android:maxLines="1"
                 android:text="가족 추가"
                 android:textColor="#064E3B"
-                android:textSize="23sp"
+                android:textSize="23dp"
                 android:textStyle="bold" />
 
             <TextView
@@ -292,11 +292,11 @@
                 android:maxLines="1"
                 android:text="2번째 연락처"
                 android:textColor="#047857"
-                android:textSize="14sp" />
+                android:textSize="14dp" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 3단 (버튼 3, 4): 긴급 119 + 손전등 -->
+    <!-- 3단 (버튼 3, 4): 가족 전화 목록 + 손전등 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -304,13 +304,13 @@
         android:layout_weight="1"
         android:orientation="horizontal">
 
-        <!-- 버튼 3: 긴급 119 -->
+        <!-- 버튼 3: 가족 전화 전체 목록 -->
         <LinearLayout
-            android:id="@+id/widget_emergency_119_card"
+            android:id="@+id/widget_family_list_card"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/bg_widget_emergency_119"
+            android:background="@drawable/bg_widget_family_list"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
@@ -329,31 +329,31 @@
                 <ImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:contentDescription="긴급 119 신고"
-                    android:src="@drawable/ic_widget_emergency" />
+                    android:contentDescription="가족 전화 전체 목록 열기"
+                    android:src="@drawable/ic_widget_family_list" />
 
                 <TextView
-                    android:id="@+id/widget_emergency_119_title"
+                    android:id="@+id/widget_family_list_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:maxLines="1"
-                    android:text="긴급 119"
+                    android:text="가족 전화"
                     android:textColor="#FFFFFF"
-                    android:textSize="23sp"
+                    android:textSize="23dp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
-                android:id="@+id/widget_emergency_119_sub"
+                android:id="@+id/widget_family_list_sub"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="바로 전화 화면"
-                android:textColor="#FEE2E2"
-                android:textSize="14sp"
+                android:text="전체 목록 · 119"
+                android:textColor="#CCFBF1"
+                android:textSize="14dp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -395,7 +395,7 @@
                     android:maxLines="1"
                     android:text="손전등"
                     android:textColor="#FFFFFF"
-                    android:textSize="23sp"
+                    android:textSize="23dp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -408,7 +408,7 @@
                 android:maxLines="1"
                 android:text="눌러서 켜기"
                 android:textColor="#FEF3C7"
-                android:textSize="14sp"
+                android:textSize="14dp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
@@ -457,7 +457,7 @@
                     android:maxLines="1"
                     android:text="필수 앱"
                     android:textColor="#FFFFFF"
-                    android:textSize="23sp"
+                    android:textSize="23dp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -470,7 +470,7 @@
                 android:maxLines="1"
                 android:text="카톡·네이버·유튜브"
                 android:textColor="#DBEAFE"
-                android:textSize="14sp"
+                android:textSize="14dp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -511,7 +511,7 @@
                     android:maxLines="1"
                     android:text="AI 물어보기"
                     android:textColor="#FFFFFF"
-                    android:textSize="21sp"
+                    android:textSize="21dp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -524,7 +524,7 @@
                 android:maxLines="1"
                 android:text="구글 AI 바로 질문"
                 android:textColor="#E0E7FF"
-                android:textSize="14sp"
+                android:textSize="14dp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>

@@ -17,6 +17,7 @@ import com.example.service.RemoteSupportSessionState
 import com.example.service.SeniorWeatherService
 import com.example.service.VoiceAssistantHelper
 import com.example.ui.theme.FontScaleLevel
+import com.example.ui.theme.WidgetFontScaleLevel
 import com.example.widget.SeniorHomeWidgetProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -300,6 +301,13 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
     fun setFontScaleLevel(level: FontScaleLevel) {
         viewModelScope.launch {
             prefsRepository.setFontScaleLevel(level)
+        }
+    }
+
+    fun setWidgetFontScaleLevel(level: WidgetFontScaleLevel) {
+        viewModelScope.launch {
+            prefsRepository.setWidgetFontScaleLevel(level)
+            SeniorHomeWidgetProvider.refreshAllWidgetsNow(getApplication())
         }
     }
 

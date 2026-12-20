@@ -391,14 +391,14 @@ fun HomeScreen(
                 }
             }
 
-            if (scrollState.value > 20) {
+            if (scrollState.value > 0) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .windowInsetsTopHeight(WindowInsets.statusBars)
                         .background(
                             if (themeConfig.isHighContrast) Color.White
-                            else Color(0xEAF4FAFF)
+                            else Color(0xFFF4FAFF)
                         )
                 )
             }
@@ -480,7 +480,7 @@ private fun TopWidgetRecommendationBanner(
                     text = if (isLgLauncher) {
                         "눌러서 바탕화면에 큰 버튼·날씨 바로 놓기"
                     } else {
-                        "큰 전화·날씨·119를 첫 화면에 추가하세요"
+                        "큰 가족 전화·날씨를 첫 화면에 추가하세요"
                     },
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                     color = if (isHighContrast) Color.Black else Color(0xFF1E3A8A),

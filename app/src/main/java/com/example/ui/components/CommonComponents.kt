@@ -323,6 +323,20 @@ fun ActiveRemoteSupportBanner(
     }
 }
 
+internal const val PRODUCTION_ADMOB_BANNER_AD_UNIT_ID = "ca-app-pub-2281115817010682/2591752040"
+private const val GOOGLE_TEST_ADMOB_PUBLISHER_PREFIX = "ca-app-pub-3940256099942544"
+
+internal fun resolveBannerAdUnitId(
+    configuredUnitId: String = BuildConfig.ADMOB_BANNER_AD_UNIT_ID
+): String {
+    val trimmed = configuredUnitId.trim()
+    return if (trimmed.isNotEmpty() && !trimmed.startsWith(GOOGLE_TEST_ADMOB_PUBLISHER_PREFIX)) {
+        trimmed
+    } else {
+        PRODUCTION_ADMOB_BANNER_AD_UNIT_ID
+    }
+}
+
 @Composable
 fun AdBannerFooter(
     isEmergencyOrActiveRemote: Boolean,
@@ -333,9 +347,7 @@ fun AdBannerFooter(
     val isInspection = LocalInspectionMode.current
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val adUnitId = BuildConfig.ADMOB_BANNER_AD_UNIT_ID.ifBlank {
-        "ca-app-pub-3940256099942544/6300978111"
-    }
+    val adUnitId = remember { resolveBannerAdUnitId() }
 
     Surface(
         modifier = modifier
