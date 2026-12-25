@@ -92,6 +92,30 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    private fun mergeBuiltInWebAppsIfMissing(
+        catalogApps: List<EssentialAppInfo>,
+        rawCatalogJson: String?
+    ): List<EssentialAppInfo> {
+        val declaredIds = if (rawCatalogJson.isNullOrBlank()) {
+            catalogApps.map { it.id }.toSet()
+        } else {
+            repository.extractAllIds(rawCatalogJson)
+        }
+        val declaredPackages = catalogApps.map { it.packageName }.toSet()
+        val pinnedIds = setOf("dementia", "presbyopia")
+        val missingFeatured = repository.loadFallbackApps(getApplication())
+            .filter {
+                (it.hasWebUrl || it.id in pinnedIds) &&
+                    it.id !in declaredIds &&
+                    (it.packageName.startsWith("web:") || it.packageName !in declaredPackages)
+            }
+        if (missingFeatured.isEmpty()) return catalogApps
+        val shifted = catalogApps.map { app ->
+            app.copy(order = app.order + missingFeatured.size)
+        }
+        return (missingFeatured + shifted).sortedBy { it.order }
+    }
+
     private fun loadInitialAndRemoteApps() {
         viewModelScope.launch {
             val prefs = prefsRepository.preferencesFlow.first()
@@ -100,7 +124,7 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
 
             val cachedList = prefs.cachedAppsJson?.let { repository.parseEssentialAppsJson(it) }.orEmpty()
             if (cachedList.isNotEmpty()) {
-                baseCatalogApps = cachedList
+                baseCatalogApps = mergeBuiltInWebAppsIfMissing(cachedList, prefs.cachedAppsJson)
                 _appsSyncSource.value = "저장된 웹 목록"
             } else {
                 baseCatalogApps = repository.loadFallbackApps(getApplication())
@@ -132,7 +156,7 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
             orderedAppIds = repository.parseAppOrderJson(prefs.essentialAppsOrderJson)
 
             if (result != null) {
-                baseCatalogApps = result.apps
+                baseCatalogApps = mergeBuiltInWebAppsIfMissing(result.apps, result.rawJson)
                 prefsRepository.saveCachedAppsJson(result.rawJson, result.updatedAt)
                 _appsSyncSource.value = if (result.updatedAt.isNotBlank()) {
                     "웹 최신 목록 (${result.updatedAt})"

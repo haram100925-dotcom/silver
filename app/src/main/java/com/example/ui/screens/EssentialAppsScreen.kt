@@ -134,7 +134,7 @@ fun EssentialAppsScreen(
     }
 
     val uninstalledApps = remember(apps) {
-        apps.filter { !it.isInstalled && !it.packageName.startsWith("search:") }
+        apps.filter { !it.isInstalled && !it.packageName.startsWith("search:") && !it.hasWebUrl }
     }
 
     Scaffold(
@@ -169,6 +169,7 @@ fun EssentialAppsScreen(
                 // Summary, Add App & Reorder Toggle + Remote Sync Card
                 item {
                     val installedCount = apps.count { it.isInstalled }
+                    val webReadyCount = apps.count { it.hasWebUrl && !it.isDetectedOnDevice }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.large,
@@ -187,7 +188,11 @@ fun EssentialAppsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "필수 앱 ${apps.size}종 중 ${installedCount}개 설치됨",
+                                    text = if (webReadyCount > 0) {
+                                        "필수 앱 ${apps.size}종 · 설치 ${installedCount} · 바로실행 ${webReadyCount}"
+                                    } else {
+                                        "필수 앱 ${apps.size}종 중 ${installedCount}개 설치됨"
+                                    },
                                     style = MaterialTheme.typography.titleLarge,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.weight(1f)
@@ -326,13 +331,22 @@ fun EssentialAppsScreen(
                         canMoveDown = index < apps.lastIndex,
                         isReorderMode = isReorderMode,
                         onActionClick = {
-                            if (app.packageName.startsWith("search:")) {
-                                IntentHelpers.openPlayStore(context, app.packageName)
-                            } else {
-                                if (!app.isInstalled) {
-                                    pendingStoreInstallApp = app
+                            when {
+                                app.isDetectedOnDevice -> {
+                                    IntentHelpers.launchOrInstallApp(context, app.packageName)
                                 }
-                                IntentHelpers.launchOrInstallApp(context, app.packageName)
+                                app.hasWebUrl -> {
+                                    IntentHelpers.openWebUrl(context, app.webUrl)
+                                }
+                                app.packageName.startsWith("search:") -> {
+                                    IntentHelpers.openPlayStore(context, app.packageName)
+                                }
+                                else -> {
+                                    if (!app.isInstalled) {
+                                        pendingStoreInstallApp = app
+                                    }
+                                    IntentHelpers.launchOrInstallApp(context, app.packageName)
+                                }
                             }
                         },
                         onToggleLocalInstalled = {
@@ -500,9 +514,10 @@ private fun EssentialAppCard(
     val themeConfig = LocalSeniorThemeConfig.current
     val badgeColor = Color(app.accentHex)
     val isSearchOnly = app.packageName.startsWith("search:")
+    val isWebLaunch = app.hasWebUrl && !app.isDetectedOnDevice
 
     val deviceAppBitmap = remember(app.packageName, app.isDetectedOnDevice) {
-        if (app.isDetectedOnDevice && !isSearchOnly) {
+        if (app.isDetectedOnDevice && !isSearchOnly && !app.packageName.startsWith("web:")) {
             try {
                 context.packageManager.getApplicationIcon(app.packageName).toBitmap().asImageBitmap()
             } catch (_: Exception) {
@@ -585,8 +600,11 @@ private fun EssentialAppCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Surface(
-                            color = if (app.isInstalled) SuccessGreen.copy(alpha = 0.14f)
-                            else MaterialTheme.colorScheme.surfaceVariant,
+                            color = when {
+                                app.isInstalled -> SuccessGreen.copy(alpha = 0.14f)
+                                isWebLaunch -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                else -> MaterialTheme.colorScheme.surfaceVariant
+                            },
                             shape = MaterialTheme.shapes.small
                         ) {
                             Row(
@@ -604,12 +622,18 @@ private fun EssentialAppCard(
                                 }
                                 Text(
                                     text = when {
+                                        isWebLaunch -> "바로 실행"
                                         isSearchOnly -> "스토어 검색"
                                         app.isInstalled -> "설치됨"
                                         else -> "미설치"
                                     },
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = if (app.isInstalled) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = when {
+                                        app.isInstalled -> SuccessGreen
+                                        isWebLaunch -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.testTag("essential_app_badge_${app.id}")
                                 )
                             }
                         }
@@ -695,7 +719,7 @@ private fun EssentialAppCard(
                             .minimumInteractiveComponentSize()
                             .testTag("essential_app_action_${app.id}"),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (app.isInstalled) MaterialTheme.colorScheme.primary
+                            containerColor = if (app.isInstalled || isWebLaunch) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.secondary,
                             contentColor = Color.White
                         ),
@@ -703,12 +727,17 @@ private fun EssentialAppCard(
                         contentPadding = PaddingValues(vertical = 12.dp)
                     ) {
                         Icon(
-                            imageVector = if (app.isInstalled) Icons.Filled.PlayArrow else Icons.Filled.Download,
+                            imageVector = when {
+                                app.isInstalled -> Icons.Filled.PlayArrow
+                                isWebLaunch -> Icons.AutoMirrored.Filled.OpenInNew
+                                else -> Icons.Filled.Download
+                            },
                             contentDescription = null
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = when {
+                                isWebLaunch -> "${app.name} 열기"
                                 isSearchOnly -> "스토어에서 '${app.name}' 찾기"
                                 app.isInstalled -> "${app.name} 열기"
                                 else -> "스토어에서 설치"
@@ -717,7 +746,7 @@ private fun EssentialAppCard(
                         )
                     }
 
-                    if (!app.isDetectedOnDevice && !isSearchOnly) {
+                    if (!app.isDetectedOnDevice && !isSearchOnly && !isWebLaunch) {
                         TextButton(
                             onClick = onToggleLocalInstalled,
                             modifier = Modifier

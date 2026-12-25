@@ -1,11 +1,36 @@
 {
-  "version": 1,
-  "updatedAt": "2026-11-24",
+  "version": 3,
+  "updatedAt": "2026-12-24",
   "baseIconUrl": "https://cronya.pe.kr/silver/icons/",
   "apps": [
     {
-      "id": "kakaotalk",
+      "id": "dementia",
       "order": 1,
+      "name": "치매 예방 앱",
+      "packageName": "web:dementia",
+      "webUrl": "https://cronya.pe.kr/dementia/",
+      "category": "두뇌 건강 · 기억력",
+      "description": "설치 없이 바로 눌러 기억력 훈련과 치매 예방 활동을 시작해요.",
+      "installGuideTip": "버튼을 누르면 브라우저로 바로 열립니다. 자주 쓰시면 크롬 메뉴에서 '홈 화면에 추가'를 눌러 두세요.",
+      "iconUrl": "",
+      "accentColor": "#7C3AED",
+      "enabled": true
+    },
+    {
+      "id": "presbyopia",
+      "order": 2,
+      "name": "노안 방지 앱",
+      "packageName": "kr.pe.cronya.twa",
+      "category": "눈 건강 · 시력 보호",
+      "description": "눈 피로를 풀어주고 노안 예방 운동을 쉽게 따라 해요.",
+      "installGuideTip": "스토어에서 '설치' 버튼을 누른 뒤 바로 눈 운동을 시작할 수 있습니다.",
+      "iconUrl": "",
+      "accentColor": "#0EA5E9",
+      "enabled": true
+    },
+    {
+      "id": "kakaotalk",
+      "order": 3,
       "name": "카카오톡",
       "packageName": "com.kakao.talk",
       "category": "대화 · 영상통화",
@@ -17,7 +42,7 @@
     },
     {
       "id": "naver",
-      "order": 2,
+      "order": 4,
       "name": "네이버",
       "packageName": "com.nhn.android.search",
       "category": "뉴스 · 날씨 · 검색",
@@ -29,7 +54,7 @@
     },
     {
       "id": "youtube",
-      "order": 3,
+      "order": 5,
       "name": "유튜브",
       "packageName": "com.google.android.youtube",
       "category": "노래 · 건강 영상",
@@ -41,7 +66,7 @@
     },
     {
       "id": "kakaomap",
-      "order": 4,
+      "order": 6,
       "name": "카카오맵",
       "packageName": "net.daum.android.map",
       "category": "지도 · 버스 길찾기",
@@ -53,7 +78,7 @@
     },
     {
       "id": "kakaot",
-      "order": 5,
+      "order": 7,
       "name": "카카오 T",
       "packageName": "com.kakao.taxi",
       "category": "간편 택시 호출",
@@ -65,7 +90,7 @@
     },
     {
       "id": "nhis",
-      "order": 6,
+      "order": 8,
       "name": "The건강보험",
       "packageName": "kr.or.nhic",
       "category": "건강검진 · 복지",
