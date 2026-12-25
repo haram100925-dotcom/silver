@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>효도폰 원격지원 화면 보기</title>
+  <title>효도폰 원격지원 화면 보기 및 제어</title>
   <style>
     :root {
       --bg: #f4f8fc;
@@ -71,10 +71,14 @@
     button {
       border: none;
       border-radius: 12px;
-      padding: 12px 18px;
-      font-size: 16px;
+      padding: 12px 16px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
     .btn-primary {
       background: var(--accent);
@@ -84,13 +88,34 @@
       background: #e5e7eb;
       color: var(--text);
     }
+    .btn-ctrl-on {
+      background: #0e6655;
+      color: #fff;
+    }
+    .btn-nav {
+      flex: 1;
+      min-width: 96px;
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      padding: 10px 12px;
+    }
+    .btn-nav:active {
+      background: #dbeafe;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
     .status-pill {
       display: inline-block;
       padding: 6px 12px;
       border-radius: 999px;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
-      margin-bottom: 12px;
       background: #e5e7eb;
       color: var(--text);
     }
@@ -105,6 +130,24 @@
     .status-stop {
       background: #fee2e2;
       color: #991b1b;
+    }
+    .ctrl-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 12px;
+    }
+    .ctrl-hint {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+      flex: 1;
     }
     .viewer-box {
       background: #0f172a;
@@ -121,6 +164,29 @@
       max-height: 75vh;
       object-fit: contain;
       display: block;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-user-drag: none;
+    }
+    .viewer-box img.ctrl-active {
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .tap-ripple {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      margin-left: -17px;
+      margin-top: -17px;
+      border-radius: 999px;
+      border: 3px solid #38bdf8;
+      background: rgba(56, 189, 248, 0.35);
+      pointer-events: none;
+      animation: rippleFade 0.55s ease-out forwards;
+    }
+    @keyframes rippleFade {
+      0% { transform: scale(0.5); opacity: 1; }
+      100% { transform: scale(1.6); opacity: 0; }
     }
     .placeholder {
       color: #cbd5e1;
@@ -128,13 +194,26 @@
       padding: 24px;
       line-height: 1.6;
     }
+    .nav-controls {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cmd-feedback {
+      font-size: 13px;
+      color: #0e6655;
+      font-weight: 700;
+      min-height: 18px;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
       <h1>효도폰 가족 원격지원 뷰어</h1>
-      <p>부모님 스마트폰 화면을 실시간으로 확인하며 전화로 안내해 드립니다.</p>
+      <p>부모님 스마트폰 화면을 보고, 원격 제어 켜기 시 직접 화면을 터치·조작할 수 있습니다.</p>
     </div>
 
     <div class="card">
@@ -146,13 +225,37 @@
     </div>
 
     <div class="card">
-      <div id="statusBadge" class="status-pill">연결 코드를 입력하거나 링크로 접속해 주세요</div>
-      <div class="viewer-box">
-        <img id="screenImg" alt="부모님 스마트폰 화면" style="display:none;" />
+      <div class="badges">
+        <div id="statusBadge" class="status-pill">연결 코드를 입력하거나 링크로 접속해 주세요</div>
+        <div id="ctrlBadge" class="status-pill" style="display:none;">제어 상태 확인 중</div>
+      </div>
+
+      <div id="ctrlBar" class="ctrl-bar" style="display:none;">
+        <div id="ctrlHint" class="ctrl-hint">
+          화면을 클릭하면 터치, 드래그하면 스크롤됩니다.
+        </div>
+        <button id="toggleCtrlBtn" class="btn-ctrl-on">터치 제어 켜짐</button>
+      </div>
+
+      <div id="viewerBox" class="viewer-box">
+        <img id="screenImg" alt="부모님 스마트폰 화면" draggable="false" style="display:none;" />
         <div id="placeholder" class="placeholder">
           부모님이 앱에서 <strong>'동의하고 화면 공유 시작'</strong>을 누르시면<br />
           이곳에 실시간 화면이 나타납니다.
         </div>
+      </div>
+
+      <div id="navControls" class="nav-controls" style="display:none;">
+        <div class="row">
+          <button class="btn-nav" data-cmd="back">◀ 뒤로가기</button>
+          <button class="btn-nav" data-cmd="home">🏠 홈 화면</button>
+          <button class="btn-nav" data-cmd="recents">☰ 최근 앱</button>
+        </div>
+        <div class="row">
+          <button class="btn-nav" data-cmd="scroll_up">▲ 화면 올리기</button>
+          <button class="btn-nav" data-cmd="scroll_down">▼ 화면 내리기</button>
+        </div>
+        <div id="cmdFeedback" class="cmd-feedback"></div>
       </div>
     </div>
   </div>
@@ -163,17 +266,91 @@
     const connectBtn = document.getElementById("connectBtn");
     const pauseBtn = document.getElementById("pauseBtn");
     const statusBadge = document.getElementById("statusBadge");
+    const ctrlBadge = document.getElementById("ctrlBadge");
+    const ctrlBar = document.getElementById("ctrlBar");
+    const ctrlHint = document.getElementById("ctrlHint");
+    const toggleCtrlBtn = document.getElementById("toggleCtrlBtn");
+    const viewerBox = document.getElementById("viewerBox");
     const screenImg = document.getElementById("screenImg");
     const placeholder = document.getElementById("placeholder");
+    const navControls = document.getElementById("navControls");
+    const cmdFeedback = document.getElementById("cmdFeedback");
 
     let activeCode = "";
     let pollTimer = null;
     let isPaused = false;
     let currentBlobUrl = null;
+    let ctrlAvailable = false;
+    let ctrlModeActive = true;
+    let pointerDownInfo = null;
 
     function setStatus(text, type) {
       statusBadge.textContent = text;
       statusBadge.className = "status-pill" + (type ? " " + type : "");
+    }
+
+    function updateControlUi() {
+      if (!activeCode || screenImg.style.display === "none") {
+        ctrlBadge.style.display = "none";
+        ctrlBar.style.display = "none";
+        navControls.style.display = "none";
+        screenImg.classList.remove("ctrl-active");
+        return;
+      }
+
+      ctrlBadge.style.display = "inline-block";
+      if (ctrlAvailable) {
+        ctrlBadge.textContent = "원격 터치 제어 가능";
+        ctrlBadge.className = "status-pill status-live";
+        ctrlBar.style.display = "flex";
+        navControls.style.display = "flex";
+        toggleCtrlBtn.disabled = false;
+        toggleCtrlBtn.textContent = ctrlModeActive ? "터치 제어 켜짐" : "터치 제어 꺼짐 (보기만)";
+        toggleCtrlBtn.className = ctrlModeActive ? "btn-ctrl-on" : "btn-secondary";
+        ctrlHint.textContent = ctrlModeActive
+          ? "화면을 클릭하면 터치, 밀면 스크롤됩니다."
+          : "터치 제어가 일시 꺼져 있습니다. 화면 보기만 합니다.";
+        screenImg.classList.toggle("ctrl-active", ctrlModeActive);
+      } else {
+        ctrlBadge.textContent = "화면 보기 전용";
+        ctrlBadge.className = "status-pill status-wait";
+        ctrlBar.style.display = "flex";
+        navControls.style.display = "none";
+        toggleCtrlBtn.disabled = true;
+        toggleCtrlBtn.textContent = "제어 대기 중";
+        toggleCtrlBtn.className = "btn-secondary";
+        ctrlHint.textContent = "직접 터치하려면 부모님 폰 원격지원 화면에서 '원격 터치 제어 켜기'를 활성화해 주세요.";
+        screenImg.classList.remove("ctrl-active");
+      }
+    }
+
+    function showTapRipple(clientX, clientY) {
+      const boxRect = viewerBox.getBoundingClientRect();
+      const dot = document.createElement("div");
+      dot.className = "tap-ripple";
+      dot.style.left = `${clientX - boxRect.left}px`;
+      dot.style.top = `${clientY - boxRect.top}px`;
+      viewerBox.appendChild(dot);
+      setTimeout(() => dot.remove(), 560);
+    }
+
+    async function sendCommand(payload, feedbackText) {
+      if (!activeCode || !ctrlAvailable) return;
+      try {
+        cmdFeedback.textContent = feedbackText ? `${feedbackText} 전송 중...` : "명령 전송 중...";
+        const res = await fetch(`${API_URL}?action=command&code=${encodeURIComponent(activeCode)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          cmdFeedback.textContent = feedbackText || "명령 전송 완료";
+        } else {
+          cmdFeedback.textContent = "명령 전송 실패 (세션 확인 필요)";
+        }
+      } catch (e) {
+        cmdFeedback.textContent = "네트워크 오류로 명령을 보내지 못했습니다";
+      }
     }
 
     async function fetchFrame() {
@@ -183,6 +360,7 @@
           cache: "no-store"
         });
         if (res.status === 200) {
+          ctrlAvailable = res.headers.get("X-Control-Enabled") === "1";
           const blob = await res.blob();
           const nextUrl = URL.createObjectURL(blob);
           screenImg.src = nextUrl;
@@ -192,11 +370,14 @@
           currentBlobUrl = nextUrl;
           const now = new Date().toLocaleTimeString("ko-KR");
           setStatus(`연결됨 (${activeCode}) · 실시간 화면 수신 중 (${now})`, "status-live");
+          updateControlUi();
         } else if (res.status === 410) {
           screenImg.style.display = "none";
           placeholder.style.display = "block";
           placeholder.innerHTML = "부모님이 원격지원 화면 공유를 종료했습니다.";
           setStatus("원격지원이 종료되었습니다", "status-stop");
+          ctrlAvailable = false;
+          updateControlUi();
           stopPolling();
         } else {
           setStatus(`부모님의 화면 공유 시작 대기 중 (${activeCode})`, "status-wait");
@@ -216,9 +397,11 @@
       activeCode = clean;
       codeInput.value = clean;
       isPaused = false;
+      ctrlAvailable = false;
       pauseBtn.style.display = "inline-block";
       pauseBtn.textContent = "일시정지";
       setStatus(`코드 ${clean} 연결 대기 중...`, "status-wait");
+      updateControlUi();
       fetchFrame();
       pollTimer = setInterval(fetchFrame, 650);
     }
@@ -229,6 +412,91 @@
         pollTimer = null;
       }
     }
+
+    function getNormalizedCoords(clientX, clientY) {
+      const rect = screenImg.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      const nx = Math.min(0.99, Math.max(0.01, (clientX - rect.left) / rect.width));
+      const ny = Math.min(0.99, Math.max(0.01, (clientY - rect.top) / rect.height));
+      return { nx, ny };
+    }
+
+    screenImg.addEventListener("pointerdown", (e) => {
+      if (!ctrlAvailable || !ctrlModeActive) return;
+      e.preventDefault();
+      const coords = getNormalizedCoords(e.clientX, e.clientY);
+      if (!coords) return;
+      pointerDownInfo = {
+        clientX: e.clientX,
+        clientY: e.clientY,
+        nx: coords.nx,
+        ny: coords.ny
+      };
+    });
+
+    screenImg.addEventListener("pointerup", (e) => {
+      if (!pointerDownInfo || !ctrlAvailable || !ctrlModeActive) {
+        pointerDownInfo = null;
+        return;
+      }
+      e.preventDefault();
+      const upCoords = getNormalizedCoords(e.clientX, e.clientY);
+      if (!upCoords) {
+        pointerDownInfo = null;
+        return;
+      }
+      const dxPx = e.clientX - pointerDownInfo.clientX;
+      const dyPx = e.clientY - pointerDownInfo.clientY;
+      const dist = Math.hypot(dxPx, dyPx);
+
+      if (dist < 14) {
+        showTapRipple(e.clientX, e.clientY);
+        const pxPct = Math.round(upCoords.nx * 100);
+        const pyPct = Math.round(upCoords.ny * 100);
+        sendCommand(
+          { type: "tap", x: upCoords.nx, y: upCoords.ny },
+          `터치 (${pxPct}%, ${pyPct}%)`
+        );
+      } else {
+        sendCommand(
+          {
+            type: "swipe",
+            x1: pointerDownInfo.nx,
+            y1: pointerDownInfo.ny,
+            x2: upCoords.nx,
+            y2: upCoords.ny
+          },
+          "화면 밀기(스크롤)"
+        );
+      }
+      pointerDownInfo = null;
+    });
+
+    screenImg.addEventListener("pointercancel", () => {
+      pointerDownInfo = null;
+    });
+
+    toggleCtrlBtn.addEventListener("click", () => {
+      ctrlModeActive = !ctrlModeActive;
+      updateControlUi();
+    });
+
+    document.querySelectorAll(".btn-nav").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cmd = btn.getAttribute("data-cmd");
+        if (cmd === "back") {
+          sendCommand({ type: "back" }, "뒤로가기 버튼");
+        } else if (cmd === "home") {
+          sendCommand({ type: "home" }, "홈 화면 버튼");
+        } else if (cmd === "recents") {
+          sendCommand({ type: "recents" }, "최근 앱 버튼");
+        } else if (cmd === "scroll_up") {
+          sendCommand({ type: "swipe", x1: 0.5, y1: 0.72, x2: 0.5, y2: 0.28 }, "화면 위로 올리기");
+        } else if (cmd === "scroll_down") {
+          sendCommand({ type: "swipe", x1: 0.5, y1: 0.28, x2: 0.5, y2: 0.72 }, "화면 아래로 내리기");
+        }
+      });
+    });
 
     connectBtn.addEventListener("click", () => startPolling(codeInput.value));
     pauseBtn.addEventListener("click", () => {

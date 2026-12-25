@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-24",
+  "baseIconUrl": "https://cronya.pe.kr/silver/icons/",
+  "apps": [
+    {
+      "id": "kakaotalk",
+      "order": 1,
+      "name": "카카오톡",
+      "packageName": "com.kakao.talk",
+      "category": "대화 · 영상통화",
+      "description": "가족과 사진, 안부 문자, 무료 영상통화를 주고받아요.",
+      "installGuideTip": "스토어에서 '설치' 버튼을 누른 뒤 본인 휴대폰 번호로 간단히 인증할 수 있습니다.",
+      "iconUrl": "https://cronya.pe.kr/silver/icons/kakaotalk.png",
+      "accentColor": "#FEE500",
+      "enabled": true
+    },
+    {
+      "id": "naver",
+      "order": 2,
+      "name": "네이버",
+      "packageName": "com.nhn.android.search",
+      "category": "뉴스 · 날씨 · 검색",
+      "description": "오늘 날씨, 큰 글씨 뉴스, 궁금한 건강 정보를 바로 찾아요.",
+      "installGuideTip": "설치 후 첫 화면의 마이크 버튼을 누르면 말로도 검색할 수 있습니다.",
+      "iconUrl": "https://cronya.pe.kr/silver/icons/naver.png",
+      "accentColor": "#03C75A",
+      "enabled": true
+    },
+    {
+      "id": "youtube",
+      "order": 3,
+      "name": "유튜브",
+      "packageName": "com.google.android.youtube",
+      "category": "노래 · 건강 영상",
+      "description": "좋아하는 트로트 노래, 체조, 요리 영상을 크게 시청해요.",
+      "installGuideTip": "대부분의 안드로이드 폰에 기본 설치되어 있으며, 업데이트만 하셔도 됩니다.",
+      "iconUrl": "https://cronya.pe.kr/silver/icons/youtube.png",
+      "accentColor": "#FF0000",
+      "enabled": true
+    },
+    {
+      "id": "kakaomap",
+      "order": 4,
+      "name": "카카오맵",
+      "packageName": "net.daum.android.map",
+      "category": "지도 · 버스 길찾기",
+      "description": "병원이나 약국 가는 버스 도착 시간과 걸어가는 길을 안내해요.",
+      "installGuideTip": "설치 후 위치 권한을 허용하면 현재 위치에서 가까운 정류장을 바로 보여줍니다.",
+      "iconUrl": "https://cronya.pe.kr/silver/icons/kakaomap.png",
+      "accentColor": "#2563EB",
+      "enabled": true
+    },
+    {
+      "id": "kakaot",
+      "order": 5,
+      "name": "카카오 T",
+      "packageName": "com.kakao.taxi",
+      "category": "간편 택시 호출",
+      "description": "길에서 오래 기다리지 않고 지금 계신 곳으로 택시를 불러요.",
+      "installGuideTip": "카카오톡 계정으로 바로 시작할 수 있고 현장에서 카드·현금 결제도 가능합니다.",
+      "iconUrl": "https://cronya.pe.kr/silver/icons/kakaot.png",
+      "accentColor": "#1E293B",
+      "enabled": true
+    },
+    {
+      "id": "nhis",
+      "order": 6,
+      "name": "The건강보험",
+      "packageName": "kr.or.nhic",
+      "category": "건강검진 · 복지",
+      "description": "국가 건강검진 대상 조회, 진료 내역, 보험료를 확인해요.",
+      "installGuideTip": "공공 건강보험 공식 앱입니다. 카카오톡 간편인증으로 쉽게 로그인할 수 있습니다.",
+      "iconUrl": "https://cronya.pe.kr/silver/icons/nhis.png",
+      "accentColor": "#DC2626",
+      "enabled": true
+    }
+  ]
+}
