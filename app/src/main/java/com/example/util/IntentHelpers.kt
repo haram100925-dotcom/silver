@@ -83,6 +83,22 @@ object IntentHelpers {
         openPlayStore(context, packageName)
     }
 
+    fun openWebUrl(context: Context, url: String) {
+        val trimmed = url.trim()
+        if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) {
+            Toast.makeText(context, "열 수 없는 주소입니다.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(trimmed)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(context, "인터넷 앱을 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     fun openPlayStore(context: Context, packageName: String) {
         if (packageName.startsWith("search:")) {
             val query = Uri.encode(packageName.removePrefix("search:").trim())

@@ -26,15 +26,23 @@ data class EssentialAppInfo(
     val installGuideTip: String,
     val iconUrl: String,
     val accentHex: Long,
+    val webUrl: String = "",
     val isInstalled: Boolean = false,
     val isDetectedOnDevice: Boolean = false,
     val isCustom: Boolean = false
-)
+) {
+    val hasWebUrl: Boolean
+        get() = webUrl.startsWith("https://") || webUrl.startsWith("http://")
+
+    val isWebOnly: Boolean
+        get() = hasWebUrl && !isDetectedOnDevice && (packageName.isBlank() || packageName.startsWith("web:"))
+}
 
 data class RemoteAppsFetchResult(
     val rawJson: String,
     val updatedAt: String,
-    val apps: List<EssentialAppInfo>
+    val apps: List<EssentialAppInfo>,
+    val allIdsInPayload: Set<String> = emptySet()
 )
 
 class SeniorRepository(
@@ -84,7 +92,13 @@ class SeniorRepository(
                 val parsed = parseEssentialAppsJson(body)
                 if (parsed.isEmpty()) return@withContext null
                 val updatedAt = extractUpdatedAt(body)
-                RemoteAppsFetchResult(rawJson = body, updatedAt = updatedAt, apps = parsed)
+                val allIds = extractAllIds(body)
+                RemoteAppsFetchResult(
+                    rawJson = body,
+                    updatedAt = updatedAt,
+                    apps = parsed,
+                    allIdsInPayload = allIds
+                )
             }
         } catch (_: Exception) {
             null
@@ -122,9 +136,13 @@ class SeniorRepository(
                 val obj = array.optJSONObject(i) ?: continue
                 if (!obj.optBoolean("enabled", true)) continue
                 val name = obj.optString("name").trim()
-                val packageName = obj.optString("packageName").trim()
-                if (name.isEmpty() || packageName.isEmpty()) continue
+                val rawPackageName = obj.optString("packageName").trim()
+                val rawWebUrl = obj.optString("webUrl").trim()
+                val validWebUrl = if (rawWebUrl.startsWith("https://") || rawWebUrl.startsWith("http://")) rawWebUrl else ""
+                if (name.isEmpty() || (rawPackageName.isEmpty() && validWebUrl.isEmpty())) continue
 
+                val id = obj.optString("id", rawPackageName.ifBlank { name }).ifBlank { rawPackageName.ifBlank { name } }
+                val packageName = rawPackageName.ifBlank { "web:$id" }
                 val rawIcon = obj.optString("iconUrl").trim()
                 val resolvedIconUrl = resolveIconUrl(rawIcon, baseIconUrl)
                 val accentColorStr = obj.optString("accentColor", "#0E6655")
@@ -132,7 +150,7 @@ class SeniorRepository(
 
                 list.add(
                     EssentialAppInfo(
-                        id = obj.optString("id", packageName).ifBlank { packageName },
+                        id = id,
                         order = obj.optInt("order", i + 1),
                         name = name,
                         packageName = packageName,
@@ -143,7 +161,8 @@ class SeniorRepository(
                             "스토어에서 '설치' 버튼을 누른 뒤 안내에 따라 시작하세요."
                         ),
                         iconUrl = resolvedIconUrl,
-                        accentHex = accentHex
+                        accentHex = accentHex,
+                        webUrl = validWebUrl
                     )
                 )
             }
@@ -160,8 +179,11 @@ class SeniorRepository(
     ): List<EssentialAppInfo> {
         val pm = context.packageManager
         return apps.map { app ->
-            val detected = isPackageInstalled(pm, app.packageName)
-            val markedLocally = localInstalledPackages.contains(app.packageName)
+            val canCheckPackage = app.packageName.isNotBlank() &&
+                !app.packageName.startsWith("web:") &&
+                !app.packageName.startsWith("search:")
+            val detected = if (canCheckPackage) isPackageInstalled(pm, app.packageName) else false
+            val markedLocally = canCheckPackage && localInstalledPackages.contains(app.packageName)
             app.copy(
                 isInstalled = detected || markedLocally,
                 isDetectedOnDevice = detected
@@ -191,6 +213,7 @@ class SeniorRepository(
                         installGuideTip = obj.optString("installGuideTip", "설치되어 있으면 바로 열리고, 없으면 스토어로 이동합니다."),
                         iconUrl = obj.optString("iconUrl", ""),
                         accentHex = obj.optLong("accentHex", 0xFF0F766E),
+                        webUrl = obj.optString("webUrl", ""),
                         isCustom = true
                     )
                 )
@@ -214,6 +237,7 @@ class SeniorRepository(
                 put("installGuideTip", app.installGuideTip)
                 put("iconUrl", app.iconUrl)
                 put("accentHex", app.accentHex)
+                put("webUrl", app.webUrl)
             }
             array.put(obj)
         }
@@ -377,6 +401,26 @@ class SeniorRepository(
             }
         } catch (_: Exception) {
             ""
+        }
+    }
+
+    fun extractAllIds(jsonString: String): Set<String> {
+        return try {
+            val trimmed = jsonString.trim()
+            val array = if (trimmed.startsWith("[")) {
+                JSONArray(trimmed)
+            } else {
+                JSONObject(trimmed).optJSONArray("apps") ?: return emptySet()
+            }
+            buildSet {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val id = obj.optString("id").trim()
+                    if (id.isNotEmpty()) add(id)
+                }
+            }
+        } catch (_: Exception) {
+            emptySet()
         }
     }
 

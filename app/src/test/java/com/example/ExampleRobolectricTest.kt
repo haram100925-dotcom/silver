@@ -11,11 +11,14 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ActivityScenario
@@ -267,9 +270,12 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("tile_essential_apps").performScrollTo().performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("refresh_remote_apps_button").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("essential_app_card_dementia").assertIsDisplayed()
+        composeTestRule.onNode(hasScrollAction()).performScrollToKey("kakaotalk")
         composeTestRule.onNodeWithTag("essential_app_card_kakaotalk").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("add_essential_app_button").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("toggle_reorder_mode_button").assertIsDisplayed()
+        composeTestRule.onNode(hasScrollAction()).performScrollToIndex(0)
+        composeTestRule.onNodeWithTag("add_essential_app_button").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("toggle_reorder_mode_button").performScrollTo().assertIsDisplayed()
 
         // Test Add Custom App dialog -> Manual tab
         composeTestRule.onNodeWithTag("add_essential_app_button").performClick()
@@ -279,11 +285,14 @@ class ExampleRobolectricTest {
         composeTestRule.waitForIdle()
 
         // Test Reorder mode toggle and moving KakaoTalk down
+        composeTestRule.onNode(hasScrollAction()).performScrollToIndex(0)
         composeTestRule.onNodeWithTag("toggle_reorder_mode_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
+        composeTestRule.onNode(hasScrollAction()).performScrollToKey("kakaotalk")
         composeTestRule.onNodeWithTag("move_app_down_kakaotalk").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("move_app_down_kakaotalk").performClick()
         composeTestRule.waitForIdle()
+        composeTestRule.onNode(hasScrollAction()).performScrollToIndex(0)
         composeTestRule.onNodeWithTag("toggle_reorder_mode_button").performScrollTo().performClick()
 
         composeTestRule.onNodeWithTag("top_back_button").performClick()
@@ -595,5 +604,58 @@ class ExampleRobolectricTest {
         assertFalse(BuildConfig.ADMOB_BANNER_AD_UNIT_ID.startsWith("ca-app-pub-3940256099942544"))
         assertEquals("ca-app-pub-2281115817010682~8630867584", BuildConfig.ADMOB_APP_ID)
         assertEquals("ca-app-pub-2281115817010682/2591752040", BuildConfig.ADMOB_BANNER_AD_UNIT_ID)
+    }
+
+    @Test
+    fun `web json parser supports webUrl-only apps and fallback lists dementia app first`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = SeniorAppDatabase.getInstance(context)
+        val repo = SeniorRepository(db.familyContactDao(), db.remoteSupportLogDao())
+
+        val fallback = repo.loadFallbackApps(context)
+        assertEquals("dementia", fallback[0].id)
+        assertEquals("치매 예방 앱", fallback[0].name)
+        assertEquals("https://cronya.pe.kr/dementia/", fallback[0].webUrl)
+        assertEquals(true, fallback[0].hasWebUrl)
+        assertEquals(true, fallback[0].isWebOnly)
+        assertEquals("presbyopia", fallback[1].id)
+        assertEquals("노안 방지 앱", fallback[1].name)
+        assertEquals("kr.pe.cronya.twa", fallback[1].packageName)
+
+        val remoteJson = """
+            {
+              "version": 2,
+              "apps": [
+                { "id": "dementia_web", "order": 1, "name": "치매 예방", "webUrl": "https://cronya.pe.kr/dementia/" },
+                { "id": "eye_care", "order": 2, "name": "노안 방지", "packageName": "kr.pe.cronya.eye", "webUrl": "https://cronya.pe.kr/eye/" }
+              ]
+            }
+        """.trimIndent()
+        val parsed = repo.parseEssentialAppsJson(remoteJson)
+        assertEquals(2, parsed.size)
+        assertEquals("web:dementia_web", parsed[0].packageName)
+        assertEquals(true, parsed[0].isWebOnly)
+        assertEquals("kr.pe.cronya.eye", parsed[1].packageName)
+        assertEquals("https://cronya.pe.kr/eye/", parsed[1].webUrl)
+        assertEquals(true, parsed[1].hasWebUrl)
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w412dp-h915dp")
+    fun `essential apps screen shows dementia web app at the top with direct launch button`() {
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("tile_essential_apps").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("essential_app_card_dementia").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("essential_app_badge_dementia").assertTextContains("바로 실행", substring = true)
+        composeTestRule.onNodeWithTag("essential_app_action_dementia").assertTextContains("치매 예방 앱 열기", substring = true)
+        composeTestRule.onNodeWithTag("toggle_local_install_dementia").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("essential_app_card_presbyopia").assertIsDisplayed()
+        val dementiaBounds = composeTestRule.onNodeWithTag("essential_app_card_dementia").fetchSemanticsNode().boundsInRoot
+        val presbyopiaBounds = composeTestRule.onNodeWithTag("essential_app_card_presbyopia").fetchSemanticsNode().boundsInRoot
+        val kakaoBounds = composeTestRule.onNodeWithTag("essential_app_card_kakaotalk").fetchSemanticsNode().boundsInRoot
+        assert(dementiaBounds.top < presbyopiaBounds.top) { "dementia=$dementiaBounds, presbyopia=$presbyopiaBounds" }
+        assert(presbyopiaBounds.top < kakaoBounds.top) { "presbyopia=$presbyopiaBounds, kakao=$kakaoBounds" }
     }
 }

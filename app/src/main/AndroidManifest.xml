@@ -28,6 +28,7 @@
         <package android:name="net.daum.android.map" />
         <package android:name="com.kakao.taxi" />
         <package android:name="kr.or.nhic" />
+        <package android:name="kr.pe.cronya.twa" />
         <package android:name="com.google.android.apps.bard" />
         <package android:name="com.google.android.googlequicksearchbox" />
         <intent>
