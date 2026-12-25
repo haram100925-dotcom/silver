@@ -16,9 +16,9 @@ android {
     applicationId = "kr.pe.cronya.silver"
     minSdk = 24
     targetSdk = 36
-    versionCode = 4
+    versionCode = 7
 
-    versionName = "1.1.2"
+    versionName = "1.7.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     val productionAdMobAppId = "ca-app-pub-2281115817010682~8630867584"
