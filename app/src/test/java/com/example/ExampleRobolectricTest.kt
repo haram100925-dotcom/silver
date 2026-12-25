@@ -25,15 +25,20 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.FamilyContactEntity
 import com.example.data.local.SeniorAppDatabase
+import com.example.data.model.GreetingTimeSlot
+import com.example.data.model.HomeGreetingCatalog
 import com.example.data.repository.SeniorRepository
 import com.example.service.RemoteControlAccessibilityService
 import com.example.service.RemoteSupportService
 import com.example.service.SeniorWeatherService
 import com.example.widget.SeniorHomeWidgetProvider
+import kotlin.random.Random
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -657,5 +662,67 @@ class ExampleRobolectricTest {
         val kakaoBounds = composeTestRule.onNodeWithTag("essential_app_card_kakaotalk").fetchSemanticsNode().boundsInRoot
         assert(dementiaBounds.top < presbyopiaBounds.top) { "dementia=$dementiaBounds, presbyopia=$presbyopiaBounds" }
         assert(presbyopiaBounds.top < kakaoBounds.top) { "presbyopia=$presbyopiaBounds, kakao=$kakaoBounds" }
+    }
+
+    @Test
+    fun `home greeting catalog filters by time slot and avoids immediate repeats`() {
+        assertEquals(GreetingTimeSlot.MORNING, HomeGreetingCatalog.slotForHour(7))
+        assertEquals(GreetingTimeSlot.AFTERNOON, HomeGreetingCatalog.slotForHour(13))
+        assertEquals(GreetingTimeSlot.EVENING, HomeGreetingCatalog.slotForHour(21))
+        assertEquals(GreetingTimeSlot.EVENING, HomeGreetingCatalog.slotForHour(2))
+
+        val morningCandidates = HomeGreetingCatalog.candidatesForHour(8)
+        assertTrue(morningCandidates.any { it.timeSlot == GreetingTimeSlot.MORNING })
+        assertTrue(morningCandidates.none { it.timeSlot == GreetingTimeSlot.AFTERNOON })
+        assertTrue(morningCandidates.none { it.timeSlot == GreetingTimeSlot.EVENING })
+
+        val rng = Random(42)
+        var previous = HomeGreetingCatalog.nextRandomGreeting(hourOfDay = 9, random = rng)
+        repeat(20) {
+            val next = HomeGreetingCatalog.nextRandomGreeting(
+                hourOfDay = 9,
+                previousId = previous.id,
+                random = rng
+            )
+            assertNotEquals(previous.id, next.id)
+            previous = next
+        }
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w412dp-h915dp")
+    fun `home screen replaces hyodophone title with rotating greetings and updates widget text`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertFalse(context.getString(R.string.widget_senior_title).contains("효도폰"))
+        assertTrue(context.getString(R.string.widget_senior_title).contains("노인 필수 앱"))
+
+        composeTestRule.waitForIdle()
+        val initialTitleNode = composeTestRule
+            .onNodeWithTag("hero_greeting_title_text", useUnmergedTree = true)
+            .fetchSemanticsNode()
+        val initialTitle = initialTitleNode.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
+            ?.joinToString("") ?: ""
+        val validTitles = HomeGreetingCatalog.allGreetings.map { it.title }.toSet()
+        assertTrue("Unexpected initial title: $initialTitle", initialTitle in validTitles)
+        assertFalse(initialTitle.contains("효도폰"))
+
+        composeTestRule.onNodeWithTag("hero_greeting_button").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 3000L) {
+            val nodes = composeTestRule
+                .onAllNodesWithTag("hero_greeting_title_text", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+            if (nodes.size != 1) return@waitUntil false
+            val current = nodes.first().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
+                ?.joinToString("") ?: ""
+            current.isNotBlank() && current != initialTitle
+        }
+
+        val updatedTitle = composeTestRule
+            .onNodeWithTag("hero_greeting_title_text", useUnmergedTree = true)
+            .fetchSemanticsNode()
+            .config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
+            ?.joinToString("") ?: ""
+        assertNotEquals(initialTitle, updatedTitle)
+        assertTrue("Unexpected updated title: $updatedTitle", updatedTitle in validTitles)
     }
 }

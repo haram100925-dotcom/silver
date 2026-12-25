@@ -64,7 +64,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- 날짜 + 효도폰 열기 칩 -->
+            <!-- 날짜 + 앱 열기 칩 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -99,7 +99,7 @@
                     android:paddingEnd="10dp"
                     android:paddingBottom="5dp"
                     android:singleLine="true"
-                    android:text="효도폰 열기"
+                    android:text="앱 열기"
                     android:textColor="#0F2C67"
                     android:textSize="13dp"
                     android:textStyle="bold" />

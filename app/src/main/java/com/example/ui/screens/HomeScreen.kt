@@ -1,6 +1,11 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -87,6 +92,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.local.FamilyContactEntity
+import com.example.data.model.HomeGreeting
+import com.example.data.model.HomeGreetingCatalog
 import com.example.data.preferences.UserPreferences
 import com.example.service.RemoteSupportSessionState
 import com.example.ui.components.ActiveRemoteSupportBanner
@@ -142,6 +149,8 @@ private data class MockupTileItem(
 fun HomeScreen(
     preferences: UserPreferences,
     topGuardians: List<FamilyContactEntity> = emptyList(),
+    greeting: HomeGreeting = HomeGreetingCatalog.allGreetings.first(),
+    onNextGreeting: () -> Unit = {},
     remoteSessionState: RemoteSupportSessionState,
     isTorchOn: Boolean,
     statusBannerMessage: String?,
@@ -304,6 +313,8 @@ fun HomeScreen(
             ) {
                 // Full-bleed Top Background Hero Banner (like mockup)
                 FullBleedHeroHeader(
+                    greeting = greeting,
+                    onNextGreeting = onNextGreeting,
                     isHighContrast = themeConfig.isHighContrast,
                     onOpenSettings = onOpenDisplaySettings
                 )
@@ -571,6 +582,8 @@ private fun HomeWidgetActiveCard(
 
 @Composable
 private fun FullBleedHeroHeader(
+    greeting: HomeGreeting,
+    onNextGreeting: () -> Unit,
     isHighContrast: Boolean,
     onOpenSettings: () -> Unit
 ) {
@@ -623,27 +636,48 @@ private fun FullBleedHeroHeader(
                 .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 30.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Keep left ~38% open so the background characters remain visible
-            Spacer(modifier = Modifier.weight(0.38f))
+            // Keep left ~36% open so the background characters remain visible
+            Spacer(modifier = Modifier.weight(0.36f))
 
             Column(
-                modifier = Modifier.weight(0.62f),
+                modifier = Modifier
+                    .weight(0.64f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(
+                        onClickLabel = "다른 인사말 보기",
+                        onClick = onNextGreeting
+                    )
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                    .testTag("hero_greeting_button"),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = "효도폰",
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        ),
-                        color = if (isHighContrast) Color.Black else HeroTitleNavy,
-                        maxLines = 1
-                    )
+                    AnimatedContent(
+                        targetState = greeting,
+                        transitionSpec = {
+                            fadeIn(animationSpec = tween(220)) togetherWith
+                                fadeOut(animationSpec = tween(150))
+                        },
+                        label = "hero_greeting_title",
+                        modifier = Modifier.weight(1f)
+                    ) { current ->
+                        Text(
+                            text = current.title,
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontSize = 27.sp,
+                                lineHeight = 32.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            ),
+                            color = if (isHighContrast) Color.Black else HeroTitleNavy,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("hero_greeting_title_text")
+                        )
+                    }
 
                     Surface(
                         shape = CircleShape,
@@ -670,26 +704,36 @@ private fun FullBleedHeroHeader(
                     }
                 }
 
-                Text(
-                    text = buildAnnotatedString {
-                        append("어르신의 ")
-                        withStyle(
-                            SpanStyle(
-                                color = if (isHighContrast) Color.Black else HeroAccentBlue,
-                                fontWeight = FontWeight.Bold
-                            )
-                        ) {
-                            append("스마트한 생활")
-                        }
-                        append("을 함께합니다!")
+                AnimatedContent(
+                    targetState = greeting,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(220)) togetherWith
+                            fadeOut(animationSpec = tween(150))
                     },
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = if (isHighContrast) Color.Black else Color(0xFF1E293B),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
+                    label = "hero_greeting_subtitle"
+                ) { current ->
+                    Text(
+                        text = buildAnnotatedString {
+                            append(current.prefix)
+                            withStyle(
+                                SpanStyle(
+                                    color = if (isHighContrast) Color.Black else HeroAccentBlue,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            ) {
+                                append(current.highlight)
+                            }
+                            append(current.suffix)
+                        },
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = if (isHighContrast) Color.Black else Color(0xFF1E293B),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("hero_greeting_subtitle_text")
+                    )
+                }
             }
         }
     }

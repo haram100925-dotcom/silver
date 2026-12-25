@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.local.FamilyContactEntity
 import com.example.data.local.RemoteSupportLogEntity
 import com.example.data.local.SeniorAppDatabase
+import com.example.data.model.HomeGreeting
+import com.example.data.model.HomeGreetingCatalog
 import com.example.data.preferences.UserPreferences
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.data.repository.EssentialAppInfo
@@ -68,6 +70,18 @@ class SeniorViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _statusBannerMessage = MutableStateFlow<String?>(null)
     val statusBannerMessage: StateFlow<String?> = _statusBannerMessage.asStateFlow()
+
+    private val _currentGreeting = MutableStateFlow(
+        HomeGreetingCatalog.nextRandomGreeting()
+    )
+    val currentGreeting: StateFlow<HomeGreeting> = _currentGreeting.asStateFlow()
+
+    fun refreshHomeGreeting(hourOfDay: Int = HomeGreetingCatalog.currentHourOfDay()) {
+        _currentGreeting.value = HomeGreetingCatalog.nextRandomGreeting(
+            hourOfDay = hourOfDay,
+            previousId = _currentGreeting.value.id
+        )
+    }
 
     private var baseCatalogApps: List<EssentialAppInfo> = emptyList()
     private var customCatalogApps: List<EssentialAppInfo> = emptyList()

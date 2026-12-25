@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -40,6 +41,8 @@ import com.example.widget.SeniorHomeWidgetProvider
 class MainActivity : ComponentActivity() {
 
     private var pendingWidgetAction by mutableStateOf<String?>(null)
+    private var greetingRefreshSignal by mutableIntStateOf(0)
+    private var wasStopped = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +52,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             SeniorHelperApp(
                 widgetAction = pendingWidgetAction,
+                greetingRefreshSignal = greetingRefreshSignal,
                 onConsumeWidgetAction = { pendingWidgetAction = null }
             )
         }
@@ -58,6 +62,19 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingWidgetAction = intent.getStringExtra(SeniorHomeWidgetProvider.EXTRA_WIDGET_ACTION)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (wasStopped) {
+            wasStopped = false
+            greetingRefreshSignal += 1
+        }
+    }
+
+    override fun onStop() {
+        wasStopped = true
+        super.onStop()
     }
 
     override fun onResume() {
@@ -70,6 +87,7 @@ class MainActivity : ComponentActivity() {
 fun SeniorHelperApp(
     viewModel: SeniorViewModel = viewModel(),
     widgetAction: String? = null,
+    greetingRefreshSignal: Int = 0,
     onConsumeWidgetAction: () -> Unit = {}
 ) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
@@ -83,9 +101,16 @@ fun SeniorHelperApp(
     val isTorchOn by viewModel.isTorchOn.collectAsStateWithLifecycle()
     val isSpeaking by viewModel.isSpeaking.collectAsStateWithLifecycle()
     val statusBannerMessage by viewModel.statusBannerMessage.collectAsStateWithLifecycle()
+    val currentGreeting by viewModel.currentGreeting.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val navController = rememberNavController()
+
+    LaunchedEffect(greetingRefreshSignal) {
+        if (greetingRefreshSignal > 0) {
+            viewModel.refreshHomeGreeting()
+        }
+    }
 
     fun navigateTopTab(route: String) {
         if (route == NavRoutes.ESSENTIAL_APPS) {
@@ -143,6 +168,8 @@ fun SeniorHelperApp(
                         HomeScreen(
                             preferences = preferences,
                             topGuardians = contacts.take(2),
+                            greeting = currentGreeting,
+                            onNextGreeting = viewModel::refreshHomeGreeting,
                             remoteSessionState = remoteSessionState,
                             isTorchOn = isTorchOn,
                             statusBannerMessage = statusBannerMessage,
