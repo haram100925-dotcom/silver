@@ -1,78 +1,94 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FlashlightOn
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.HeadsetMic
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.local.FamilyContactEntity
@@ -80,32 +96,55 @@ import com.example.data.model.HomeGreeting
 import com.example.data.model.HomeGreetingCatalog
 import com.example.data.preferences.UserPreferences
 import com.example.service.RemoteSupportSessionState
-import com.example.service.SeniorWeatherService
 import com.example.ui.components.ActiveRemoteSupportBanner
 import com.example.ui.components.AdBannerFooter
 import com.example.ui.components.rememberWidgetPinTrigger
+import com.example.ui.theme.HelpCtaDarkText
+import com.example.ui.theme.HelpCtaGoldEnd
+import com.example.ui.theme.HelpCtaGoldStart
+import com.example.ui.theme.HeroAccentBlue
+import com.example.ui.theme.HeroSkyBottom
+import com.example.ui.theme.HeroTitleNavy
 import com.example.ui.theme.LocalSeniorThemeConfig
+import com.example.ui.theme.StatusGreenEnd
+import com.example.ui.theme.StatusGreenStart
+import com.example.ui.theme.StatusHighlightYellow
+import com.example.ui.theme.TileAppsAccent
+import com.example.ui.theme.TileAppsBg
+import com.example.ui.theme.TileAppsBorder
+import com.example.ui.theme.TileDisplayAccent
+import com.example.ui.theme.TileDisplayBg
+import com.example.ui.theme.TileDisplayBorder
+import com.example.ui.theme.TileEmergencyAccent
+import com.example.ui.theme.TileEmergencyBg
+import com.example.ui.theme.TileEmergencyBorder
+import com.example.ui.theme.TileFamilyAccent
+import com.example.ui.theme.TileFamilyBg
+import com.example.ui.theme.TileFamilyBorder
+import com.example.ui.theme.TileFlashlightAccent
+import com.example.ui.theme.TileFlashlightBg
+import com.example.ui.theme.TileFlashlightBorder
+import com.example.ui.theme.TileMagnifierAccent
+import com.example.ui.theme.TileMagnifierBg
+import com.example.ui.theme.TileMagnifierBorder
 import com.example.util.IntentHelpers
 import com.example.widget.SeniorHomeWidgetProvider
-import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
 
-private const val CLOCK_TICK_INTERVAL_MS = 30_000L
+private data class MockupTileItem(
+    val title: String,
+    val subtitle: String,
+    val icon: ImageVector?,
+    val badgeText: String? = null,
+    val cardBg: Color,
+    val borderColor: Color,
+    val iconTopColor: Color,
+    val iconBottomColor: Color,
+    val chevronColor: Color,
+    val testTag: String,
+    val isHighlighted: Boolean = false,
+    val onClick: () -> Unit
+)
 
-/**
- * A안(2026-12-27 확정 시안) 홈 화면.
- *
- * - 상단: 앱 아이콘 + "노인필수" + 설정(⚙), 큰 시계·날짜·날씨, (있으면) 인사말 한 줄
- * - 메인: 큰 아이콘 2×2 타일 (가족 전화 / 필수 앱 / 돋보기 / 손전등) — 설명 문장 없음
- * - 긴급 119 가로 바 (EmergencyScreen)
- * - 보조 4개 원형 아이콘: AI 질문 / 큰글씨 / 원격지원 / 위젯
- * - 하단 고정 AdMob 배너 (AdBannerFooter 그대로)
- *
- * 테마([LocalSeniorThemeConfig])의 fontScaleLevel이 sp를 곱해 확대하므로(기본 EXTRA_LARGE = ×1.42),
- * 시안(390dp 폭 기준)의 최종 글자 크기가 되도록 기본 sp 값을 시안의 약 1/1.42로 잡았습니다.
- */
 @Composable
 fun HomeScreen(
     preferences: UserPreferences,
@@ -130,41 +169,21 @@ fun HomeScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollState = rememberScrollState()
     val themeConfig = LocalSeniorThemeConfig.current
-    val isHighContrast = themeConfig.isHighContrast
     val activeWidgetCount by SeniorHomeWidgetProvider.activeWidgetCount.collectAsStateWithLifecycle()
+    val isLgLauncher = remember(context) { SeniorHomeWidgetProvider.isLgStockLauncher(context) }
     val triggerWidgetPin = rememberWidgetPinTrigger(
         topGuardians = topGuardians,
         preferences = preferences
     )
 
-    // 실시간 시계 (30초마다 갱신)
-    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(CLOCK_TICK_INTERVAL_MS)
-            nowMillis = System.currentTimeMillis()
-        }
-    }
-
     LaunchedEffect(Unit) {
         SeniorHomeWidgetProvider.refreshActiveWidgetCount(context)
-    }
-
-    // 위젯 날씨 캐시가 없거나 오래됐으면 기존 위젯 날씨 서비스로 새로 받아 옵니다 (하드코딩 없음).
-    LaunchedEffect(Unit) {
-        val updatedAt = preferences.widgetWeatherUpdatedAt
-        val isStale = updatedAt == 0L ||
-            (System.currentTimeMillis() - updatedAt) > SeniorWeatherService.STALE_THRESHOLD_MS
-        if (isStale) {
-            runCatching { SeniorWeatherService.fetchAndCacheWeather(context) }
-        }
     }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 SeniorHomeWidgetProvider.refreshActiveWidgetCount(context)
-                nowMillis = System.currentTimeMillis()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -180,34 +199,98 @@ fun HomeScreen(
         }
     }
 
-    val calendar = remember(nowMillis) {
-        Calendar.getInstance().apply { timeInMillis = nowMillis }
-    }
-    val hour24 = calendar.get(Calendar.HOUR_OF_DAY)
-    val hour12 = ((hour24 + 11) % 12) + 1
-    val minute = calendar.get(Calendar.MINUTE)
-    val clockText = "${if (hour24 < 12) "오전" else "오후"} $hour12:${minute.toString().padStart(2, '0')}"
-    val dateText = remember(nowMillis) {
-        SimpleDateFormat("M월 d일 EEEE", Locale.KOREAN).format(calendar.time)
-    }
-
-    val hasWeather = preferences.widgetWeatherUpdatedAt > 0L &&
-        preferences.widgetWeatherShort.isNotBlank()
-
-    val backgroundBrush = if (isHighContrast) {
-        Brush.verticalGradient(listOf(Color.White, Color.White))
-    } else {
-        Brush.verticalGradient(
-            0.0f to Color(0xFFE3F1FF),
-            0.30f to Color(0xFFF2F9FF),
-            0.62f to Color(0xFFFFFFFF),
-            1.0f to Color(0xFFFBFDFF)
+    val tiles = remember(preferences.highContrastMode, isTorchOn) {
+        listOf(
+            MockupTileItem(
+                title = "가족 전화",
+                subtitle = "자녀·가족과 통화",
+                icon = Icons.Filled.Call,
+                cardBg = if (preferences.highContrastMode) Color.White else TileFamilyBg,
+                borderColor = if (preferences.highContrastMode) Color.Black else TileFamilyBorder,
+                iconTopColor = Color(0xFF5CE65C),
+                iconBottomColor = TileFamilyAccent,
+                chevronColor = Color(0xFF15803D),
+                testTag = "tile_family_phone",
+                onClick = onOpenFamilyPhone
+            ),
+            MockupTileItem(
+                title = "필수 앱",
+                subtitle = "카톡·네이버·유튜브",
+                icon = Icons.Filled.CalendarMonth,
+                cardBg = if (preferences.highContrastMode) Color.White else TileAppsBg,
+                borderColor = if (preferences.highContrastMode) Color.Black else TileAppsBorder,
+                iconTopColor = Color(0xFF4ADE80),
+                iconBottomColor = TileAppsAccent,
+                chevronColor = Color(0xFF047857),
+                testTag = "tile_essential_apps",
+                onClick = onOpenEssentialApps
+            ),
+            MockupTileItem(
+                title = "돋보기",
+                subtitle = "작은 글씨도 크게",
+                icon = Icons.Filled.Search,
+                cardBg = if (preferences.highContrastMode) Color.White else TileMagnifierBg,
+                borderColor = if (preferences.highContrastMode) Color.Black else TileMagnifierBorder,
+                iconTopColor = Color(0xFF4BA3FF),
+                iconBottomColor = TileMagnifierAccent,
+                chevronColor = TileMagnifierAccent,
+                testTag = "tile_magnifier",
+                onClick = onOpenMagnifier
+            ),
+            MockupTileItem(
+                title = "손전등",
+                subtitle = if (isTorchOn) "켜짐 · 누르면 꺼짐" else "어두울 때 밝게",
+                icon = Icons.Filled.FlashlightOn,
+                cardBg = when {
+                    preferences.highContrastMode -> Color.White
+                    isTorchOn -> Color(0xFFFEF08A)
+                    else -> TileFlashlightBg
+                },
+                borderColor = when {
+                    preferences.highContrastMode -> Color.Black
+                    isTorchOn -> Color(0xFFEA580C)
+                    else -> TileFlashlightBorder
+                },
+                iconTopColor = Color(0xFFFFBE2E),
+                iconBottomColor = TileFlashlightAccent,
+                chevronColor = Color(0xFFB45309),
+                testTag = "tile_flashlight",
+                isHighlighted = isTorchOn,
+                onClick = onToggleTorch
+            ),
+            MockupTileItem(
+                title = "큰 글씨·소리",
+                subtitle = "더 크게·더 자세히",
+                icon = null,
+                badgeText = "Aa",
+                cardBg = if (preferences.highContrastMode) Color.White else TileDisplayBg,
+                borderColor = if (preferences.highContrastMode) Color.Black else TileDisplayBorder,
+                iconTopColor = Color(0xFFA855F7),
+                iconBottomColor = TileDisplayAccent,
+                chevronColor = TileDisplayAccent,
+                testTag = "tile_display_settings",
+                onClick = onOpenDisplaySettings
+            ),
+            MockupTileItem(
+                title = "긴급 119",
+                subtitle = "119·112",
+                icon = Icons.Filled.NotificationsActive,
+                cardBg = if (preferences.highContrastMode) Color.White else TileEmergencyBg,
+                borderColor = if (preferences.highContrastMode) Color.Black else TileEmergencyBorder,
+                iconTopColor = Color(0xFFFF6B6B),
+                iconBottomColor = TileEmergencyAccent,
+                chevronColor = TileEmergencyAccent,
+                testTag = "tile_emergency",
+                onClick = onOpenEmergency
+            )
         )
     }
 
-    val inkNavy = if (isHighContrast) Color.Black else Color(0xFF0B2A5B)
-    val inkSubtle = if (isHighContrast) Color.Black else Color(0xFF51688B)
-    val inkWeather = if (isHighContrast) Color.Black else Color(0xFF3B5275)
+    val backgroundBrush = if (themeConfig.isHighContrast) {
+        Brush.verticalGradient(listOf(Color.White, Color.White))
+    } else {
+        Brush.verticalGradient(listOf(HeroSkyBottom, Color.White))
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
@@ -224,267 +307,110 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 520.dp),
+                    .widthIn(max = 760.dp)
+                    .verticalScroll(scrollState),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // Full-bleed Top Background Hero Banner (like mockup)
+                FullBleedHeroHeader(
+                    greeting = greeting,
+                    onNextGreeting = onNextGreeting,
+                    isHighContrast = themeConfig.isHighContrast,
+                    onOpenSettings = onOpenDisplaySettings
+                )
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
-                        .windowInsetsPadding(WindowInsets.statusBars)
-                        .verticalScroll(scrollState)
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 8.dp, bottom = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .offset(y = (-18).dp)
+                        .padding(horizontal = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // ===== 상단 헤더: 브랜드 + 설정(/원격지원 종료 배너) =====
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(9.dp)
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.ic_launcher_art),
-                                    contentDescription = "노인필수 앱 아이콘",
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(RoundedCornerShape(11.dp))
-                                )
-                                Text(
-                                    text = "노인필수",
-                                    fontSize = 15.sp,
-                                    lineHeight = 19.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = (-0.03).em,
-                                    color = inkNavy,
-                                    maxLines = 1
-                                )
-                            }
-
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White,
-                                shadowElevation = 3.dp,
-                                border = BorderStroke(
-                                    width = if (isHighContrast) 2.dp else 1.dp,
-                                    color = if (isHighContrast) Color.Black else Color(0xFFC7DDFB)
-                                )
-                            ) {
-                                IconButton(
-                                    onClick = onOpenDisplaySettings,
-                                    modifier = Modifier
-                                        .size(46.dp)
-                                        .testTag("header_settings_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Settings,
-                                        contentDescription = "화면 및 소리 설정",
-                                        tint = inkNavy,
-                                        modifier = Modifier.size(25.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        // 원격지원 화면 공유 중일 때만 보이는 "원격지원 종료" 안전 배너
+                    // Green AI Ask Pill Banner OR Active Remote Support Stop Banner
+                    if (remoteSessionState.isSharing) {
                         ActiveRemoteSupportBanner(
                             sessionState = remoteSessionState,
                             onStopClick = onStopRemoteSupport
                         )
+                    } else {
+                        GreenAiAskBanner(
+                            isHighContrast = themeConfig.isHighContrast,
+                            onClick = { IntentHelpers.openBuiltInGoogleAi(context) }
+                        )
+                    }
 
-                        // ===== 큰 시계 + 날짜 + 날씨 =====
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.Bottom,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = clockText,
-                                    fontSize = 32.sp,
-                                    lineHeight = 34.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = (-0.04).em,
-                                    color = inkNavy,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                                Text(
-                                    text = dateText,
-                                    fontSize = 11.sp,
-                                    lineHeight = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = inkSubtle,
-                                    textAlign = TextAlign.End,
-                                    maxLines = 2,
-                                    modifier = Modifier.padding(start = 8.dp, bottom = 4.dp)
-                                )
-                            }
+                    // Prominent Top Widget Nudge Banner ONLY when widget is not yet added (0개)
+                    AnimatedVisibility(visible = activeWidgetCount == 0) {
+                        TopWidgetRecommendationBanner(
+                            isHighContrast = themeConfig.isHighContrast,
+                            isLgLauncher = isLgLauncher,
+                            onClick = triggerWidgetPin
+                        )
+                    }
 
-                            if (hasWeather) {
+                    // 2x3 Glossy Pastel Tile Grid (3 columns on tablets/foldables)
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val columns = if (maxWidth >= 600.dp) 3 else 2
+                        val rows = tiles.chunked(columns)
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            rows.forEach { rowItems ->
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .testTag("home_weather_row")
+                                        .height(IntrinsicSize.Max),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Text(
-                                        text = preferences.widgetWeatherEmoji,
-                                        fontSize = 13.sp,
-                                        lineHeight = 16.sp
-                                    )
-                                    Text(
-                                        text = preferences.widgetWeatherShort,
-                                        fontSize = 12.sp,
-                                        lineHeight = 16.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = inkWeather,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    rowItems.forEach { item ->
+                                        MockupActionCard(
+                                            item = item,
+                                            isHighContrast = themeConfig.isHighContrast,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                        )
+                                    }
+                                    if (rowItems.size < columns) {
+                                        repeat(columns - rowItems.size) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
+                                    }
                                 }
                             }
                         }
-
-                        // ===== 시간대별 인사말 (탭하면 다른 인사말로 바뀜) =====
-                        HomeGreetingBanner(
-                            greeting = greeting,
-                            isHighContrast = isHighContrast,
-                            onNextGreeting = onNextGreeting
-                        )
                     }
 
-                    // ===== 2×2 큰 아이콘 타일 그리드 =====
-                    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(13.dp)
-                        ) {
-                            HomeMainTile(
-                                title = "가족 전화",
-                                icon = Icons.Filled.Call,
-                                cardBg = Color(0xFFE9F9EE),
-                                borderColor = Color(0xFFA9E4BC),
-                                iconTopColor = Color(0xFF5CE65C),
-                                iconBottomColor = Color(0xFF16A34A),
-                                textColor = Color(0xFF14532D),
-                                isHighContrast = isHighContrast,
-                                testTag = "tile_family_phone",
-                                onClick = onOpenFamilyPhone,
-                                modifier = Modifier.weight(1f)
-                            )
-                            HomeMainTile(
-                                title = "필수 앱",
-                                icon = Icons.Filled.GridView,
-                                cardBg = Color(0xFFE4F8F5),
-                                borderColor = Color(0xFF99DFD5),
-                                iconTopColor = Color(0xFF3DDCB4),
-                                iconBottomColor = Color(0xFF0D9488),
-                                textColor = Color(0xFF0F4C46),
-                                isHighContrast = isHighContrast,
-                                testTag = "tile_essential_apps",
-                                onClick = onOpenEssentialApps,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(13.dp)
-                        ) {
-                            HomeMainTile(
-                                title = "돋보기",
-                                icon = Icons.Filled.Search,
-                                cardBg = Color(0xFFE8F2FF),
-                                borderColor = Color(0xFFA9CDFB),
-                                iconTopColor = Color(0xFF60A5FA),
-                                iconBottomColor = Color(0xFF2563EB),
-                                textColor = Color(0xFF1E3A8A),
-                                isHighContrast = isHighContrast,
-                                testTag = "tile_magnifier",
-                                onClick = onOpenMagnifier,
-                                modifier = Modifier.weight(1f)
-                            )
-                            HomeMainTile(
-                                title = "손전등",
-                                icon = Icons.Filled.FlashlightOn,
-                                cardBg = if (isTorchOn) Color(0xFFFDE68A) else Color(0xFFFFF5DC),
-                                borderColor = if (isTorchOn) Color(0xFFEA580C) else Color(0xFFFBD38D),
-                                iconTopColor = Color(0xFFFCD34D),
-                                iconBottomColor = Color(0xFFF97316),
-                                textColor = Color(0xFF92400E),
-                                isHighContrast = isHighContrast,
-                                highlighted = isTorchOn,
-                                testTag = "tile_flashlight",
-                                onClick = onToggleTorch,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-
-                    // ===== 긴급 119 가로 바 =====
-                    EmergencySosBar(
-                        isHighContrast = isHighContrast,
-                        onClick = onOpenEmergency
+                    // Golden-Yellow "도와주세요" Counselor CTA Banner
+                    HelpRequestGoldenBanner(
+                        isHighContrast = themeConfig.isHighContrast,
+                        onClick = onOpenRemoteSupport
                     )
 
-                    // ===== 하단 보조 4개 원형 아이콘 =====
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        HomeMiniAction(
-                            label = "AI 질문",
-                            icon = Icons.Filled.AutoAwesome,
-                            circleTop = Color(0xFF34D399),
-                            circleBottom = Color(0xFF059669),
-                            isHighContrast = isHighContrast,
-                            testTag = "home_ai_ask_banner",
-                            onClick = { IntentHelpers.openBuiltInGoogleAi(context) },
-                            modifier = Modifier.weight(1f)
-                        )
-                        HomeMiniAction(
-                            label = "큰글씨",
-                            badgeText = "Aa",
-                            circleTop = Color(0xFFC084FC),
-                            circleBottom = Color(0xFF7C3AED),
-                            isHighContrast = isHighContrast,
-                            testTag = "tile_display_settings",
-                            onClick = onOpenDisplaySettings,
-                            modifier = Modifier.weight(1f)
-                        )
-                        HomeMiniAction(
-                            label = "원격지원",
-                            icon = Icons.Filled.HeadsetMic,
-                            circleTop = Color(0xFFFBBF24),
-                            circleBottom = Color(0xFFF59E0B),
-                            isHighContrast = isHighContrast,
-                            testTag = "cta_help_me_button",
-                            onClick = onOpenRemoteSupport,
-                            modifier = Modifier.weight(1f)
-                        )
-                        HomeMiniAction(
-                            label = "위젯",
-                            icon = Icons.Filled.Widgets,
-                            circleTop = Color(0xFF60A5FA),
-                            circleBottom = Color(0xFF2563EB),
-                            isHighContrast = isHighContrast,
-                            testTag = "home_pin_widget_button",
-                            showInstalledBadge = activeWidgetCount > 0,
-                            onClick = triggerWidgetPin,
-                            modifier = Modifier.weight(1f)
+                    // Calm bottom status strip once widget is already placed on home screen
+                    AnimatedVisibility(visible = activeWidgetCount > 0) {
+                        HomeWidgetActiveCard(
+                            isHighContrast = themeConfig.isHighContrast,
+                            activeWidgetCount = activeWidgetCount,
+                            isLgLauncher = isLgLauncher,
+                            onClick = triggerWidgetPin
                         )
                     }
-                }
 
-                // ===== 하단 고정 AdMob 배너 (원격지원 중에는 AdBannerFooter 내부에서 숨김) =====
-                AdBannerFooter(
-                    isEmergencyOrActiveRemote = remoteSessionState.isSharing
+                    // App-only bottom strip AdMob banner (hidden during active remote sharing)
+                    AdBannerFooter(
+                        isEmergencyOrActiveRemote = remoteSessionState.isSharing
+                    )
+                }
+            }
+
+            if (scrollState.value > 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsTopHeight(WindowInsets.statusBars)
+                        .background(
+                            if (themeConfig.isHighContrast) Color.White
+                            else Color(0xFFF4FAFF)
+                        )
                 )
             }
         }
@@ -492,216 +418,571 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeGreetingBanner(
-    greeting: HomeGreeting,
+private fun TopWidgetRecommendationBanner(
     isHighContrast: Boolean,
-    onNextGreeting: () -> Unit
+    isLgLauncher: Boolean,
+    onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(14.dp)
-    val titleColor = if (isHighContrast) Color.Black else Color(0xFF0B2A5B)
-    val subtitleColor = if (isHighContrast) Color.Black else Color(0xFF3B5275)
-    val highlightColor = if (isHighContrast) Color.Black else Color(0xFF1D4ED8)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .clickable(onClickLabel = "다른 인사말 보기", onClick = onNextGreeting)
-            .padding(vertical = 2.dp)
-            .testTag("hero_greeting_button"),
-        verticalArrangement = Arrangement.spacedBy(1.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = greeting.title,
-                fontSize = 14.sp,
-                lineHeight = 18.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.02).em,
-                color = titleColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("hero_greeting_title_text")
-            )
-            Icon(
-                imageVector = Icons.Filled.Refresh,
-                contentDescription = "다른 인사말 보기",
-                tint = highlightColor,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        Text(
-            text = buildAnnotatedString {
-                append(greeting.prefix)
-                withStyle(
-                    SpanStyle(
-                        color = highlightColor,
-                        fontWeight = FontWeight.Bold
-                    )
-                ) {
-                    append(greeting.highlight)
-                }
-                append(greeting.suffix)
-            },
-            fontSize = 10.sp,
-            lineHeight = 14.sp,
-            fontWeight = FontWeight.Medium,
-            color = subtitleColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag("hero_greeting_subtitle_text")
-        )
-    }
-}
-
-@Composable
-private fun HomeMainTile(
-    title: String,
-    icon: ImageVector,
-    cardBg: Color,
-    borderColor: Color,
-    iconTopColor: Color,
-    iconBottomColor: Color,
-    textColor: Color,
-    isHighContrast: Boolean,
-    testTag: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    highlighted: Boolean = false
-) {
-    val shape = RoundedCornerShape(28.dp)
-    val iconShape = RoundedCornerShape(26.dp)
-    val resolvedBg = if (isHighContrast) Color.White else cardBg
-    val resolvedBorder = if (isHighContrast) Color.Black else borderColor
-    val resolvedText = if (isHighContrast) Color.Black else textColor
-    val borderWidth = when {
-        isHighContrast -> 2.5.dp
-        highlighted -> 3.dp
-        else -> 2.dp
+    val bgBrush = if (isHighContrast) {
+        Brush.horizontalGradient(listOf(Color.White, Color.White))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFFDBEAFE), Color(0xFFEFF6FF)))
     }
 
     Surface(
-        modifier = modifier
-            .height(176.dp)
-            .clip(shape)
+        modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
-            .testTag(testTag),
-        shape = shape,
-        color = resolvedBg,
-        border = BorderStroke(borderWidth, resolvedBorder),
-        shadowElevation = if (highlighted) 6.dp else 2.dp
+            .testTag("home_pin_widget_button"),
+        shape = RoundedCornerShape(20.dp),
+        shadowElevation = 3.dp,
+        border = BorderStroke(
+            width = if (isHighContrast) 2.5.dp else 1.5.dp,
+            color = if (isHighContrast) Color.Black else HeroAccentBlue
+        )
     ) {
-        Column(
+        Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 8.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .fillMaxWidth()
+                .background(bgBrush)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(82.dp)
-                    .clip(iconShape)
-                    .background(Brush.verticalGradient(colors = listOf(iconTopColor, iconBottomColor)))
-                    .border(
-                        width = if (isHighContrast) 2.dp else 1.dp,
-                        color = if (isHighContrast) Color.Black else Color.White.copy(alpha = 0.55f),
-                        shape = iconShape
-                    ),
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(if (isHighContrast) Color.Black else HeroAccentBlue),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = icon,
-                    contentDescription = null,
+                    imageVector = Icons.AutoMirrored.Filled.AddToHomeScreen,
+                    contentDescription = "바탕화면 위젯 추천",
                     tint = Color.White,
-                    modifier = Modifier.size(42.dp)
+                    modifier = Modifier.size(25.dp)
                 )
             }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (isHighContrast) Color.Black else StatusHighlightYellow
+                ) {
+                    Text(
+                        text = "위젯 미설치 · 추천",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = if (isHighContrast) Color.White else HelpCtaDarkText,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+                Text(
+                    text = "바탕화면 위젯 추가하기",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = if (isHighContrast) Color.Black else HeroTitleNavy,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (isLgLauncher) {
+                        "눌러서 바탕화면에 큰 버튼·날씨 바로 놓기"
+                    } else {
+                        "큰 가족 전화·날씨를 첫 화면에 추가하세요"
+                    },
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = if (isHighContrast) Color.Black else Color(0xFF1E3A8A),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (isHighContrast) Color.Black else HeroAccentBlue
+            ) {
+                Text(
+                    text = "추가",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                )
+            }
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = title,
-                fontSize = 19.sp,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.03).em,
-                color = resolvedText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+@Composable
+private fun HomeWidgetActiveCard(
+    isHighContrast: Boolean,
+    activeWidgetCount: Int,
+    isLgLauncher: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .testTag("home_pin_widget_button"),
+        shape = RoundedCornerShape(18.dp),
+        color = if (isHighContrast) Color.White else Color(0xFFECFDF5),
+        border = BorderStroke(
+            width = if (isHighContrast) 2.dp else 1.dp,
+            color = if (isHighContrast) Color.Black else Color(0xFF86EFAC)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Filled.CheckCircle,
+                contentDescription = "바탕화면 위젯 설정됨",
+                tint = if (isHighContrast) Color.Black else Color(0xFF15803D),
+                modifier = Modifier.size(26.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "바탕화면 위젯 적용됨 (${activeWidgetCount}개)",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = if (isHighContrast) Color.Black else Color(0xFF14532D),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (isLgLauncher) {
+                        "바탕화면에서 사용 중 · 길게 눌러 크기 조절 가능"
+                    } else {
+                        "길게 눌러 크기 조절 · 날씨·6개 버튼 작동 중"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = if (isHighContrast) Color.Black else HeroAccentBlue,
+                modifier = Modifier.size(22.dp)
             )
         }
     }
 }
 
 @Composable
-private fun EmergencySosBar(
+private fun FullBleedHeroHeader(
+    greeting: HomeGreeting,
+    onNextGreeting: () -> Unit,
+    isHighContrast: Boolean,
+    onOpenSettings: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 196.dp)
+    ) {
+        // Full-bleed background illustration matching mockup
+        Image(
+            painter = painterResource(id = R.drawable.img_family_support_hero),
+            contentDescription = "어르신이 스마트폰을 편하게 사용하는 배경 일러스트",
+            modifier = Modifier.matchParentSize(),
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.CenterStart
+        )
+
+        // Horizontal sky-white scrim so the right-side title & subtitle are crystal clear
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.horizontalGradient(
+                        0.0f to Color(0x18FFFFFF),
+                        0.32f to Color(0x78E6F4FF),
+                        0.58f to Color(0xDCECF7FF),
+                        1.0f to Color(0xF2F4FAFF)
+                    )
+                )
+        )
+
+        // Bottom vertical fade smoothly blending into the screen background
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color(0x40CBEAFE),
+                        0.68f to Color.Transparent,
+                        1.0f to if (isHighContrast) Color.White else HeroSkyBottom
+                    )
+                )
+        )
+
+        // Foreground text & settings button positioned cleanly on the right
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 30.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Keep left ~36% open so the background characters remain visible
+            Spacer(modifier = Modifier.weight(0.36f))
+
+            Column(
+                modifier = Modifier
+                    .weight(0.64f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(
+                        onClickLabel = "다른 인사말 보기",
+                        onClick = onNextGreeting
+                    )
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                    .testTag("hero_greeting_button"),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    AnimatedContent(
+                        targetState = greeting,
+                        transitionSpec = {
+                            fadeIn(animationSpec = tween(220)) togetherWith
+                                fadeOut(animationSpec = tween(150))
+                        },
+                        label = "hero_greeting_title",
+                        modifier = Modifier.weight(1f)
+                    ) { current ->
+                        Text(
+                            text = current.title,
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontSize = 27.sp,
+                                lineHeight = 32.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            ),
+                            color = if (isHighContrast) Color.Black else HeroTitleNavy,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("hero_greeting_title_text")
+                        )
+                    }
+
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.95f),
+                        shadowElevation = 3.dp,
+                        border = BorderStroke(
+                            width = if (isHighContrast) 2.dp else 1.dp,
+                            color = if (isHighContrast) Color.Black else Color(0xFFBFDBFE)
+                        )
+                    ) {
+                        IconButton(
+                            onClick = onOpenSettings,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("header_settings_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Settings,
+                                contentDescription = "화면 및 소리 설정",
+                                tint = if (isHighContrast) Color.Black else HeroTitleNavy,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+                }
+
+                AnimatedContent(
+                    targetState = greeting,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(220)) togetherWith
+                            fadeOut(animationSpec = tween(150))
+                    },
+                    label = "hero_greeting_subtitle"
+                ) { current ->
+                    Text(
+                        text = buildAnnotatedString {
+                            append(current.prefix)
+                            withStyle(
+                                SpanStyle(
+                                    color = if (isHighContrast) Color.Black else HeroAccentBlue,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            ) {
+                                append(current.highlight)
+                            }
+                            append(current.suffix)
+                        },
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = if (isHighContrast) Color.Black else Color(0xFF1E293B),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("hero_greeting_subtitle_text")
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GreenAiAskBanner(
     isHighContrast: Boolean,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(25.dp)
+    val pillBrush = if (isHighContrast) {
+        Brush.horizontalGradient(listOf(Color(0xFF065F46), Color(0xFF065F46)))
+    } else {
+        Brush.horizontalGradient(listOf(StatusGreenStart, StatusGreenEnd))
+    }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(74.dp)
-            .clip(shape)
+            .clip(RoundedCornerShape(28.dp))
             .clickable(onClick = onClick)
-            .testTag("tile_emergency"),
-        shape = shape,
-        color = Color(0xFFDC2626),
-        border = if (isHighContrast) BorderStroke(2.5.dp, Color.Black) else null,
-        shadowElevation = 6.dp
+            .testTag("home_ai_ask_banner"),
+        shape = RoundedCornerShape(28.dp),
+        shadowElevation = 4.dp,
+        border = if (isHighContrast) BorderStroke(2.dp, Color.Black) else BorderStroke(1.dp, Color(0xFF86EFAC))
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color(0xFFF04848), Color(0xFFDC2626), Color(0xFFC81E1E))
-                    )
-                ),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .background(pillBrush)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Call,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(30.dp)
+            Icon(
+                imageVector = Icons.Filled.AutoAwesome,
+                contentDescription = "구글 기본 AI 열기",
+                tint = StatusHighlightYellow,
+                modifier = Modifier.size(28.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = buildAnnotatedString {
+                        append("궁금한 것 ")
+                        withStyle(
+                            SpanStyle(
+                                color = StatusHighlightYellow,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        ) {
+                            append("AI")
+                        }
+                        append("에게 물어보기")
+                    },
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "긴급 119",
-                    fontSize = 20.sp,
-                    lineHeight = 24.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.02).em,
-                    color = Color.White,
+                    text = "구글 제미나이 · 어시스턴트 바로 열기",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.92f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "AI 답변 받기",
+                tint = Color.White,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MockupActionCard(
+    item: MockupTileItem,
+    isHighContrast: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(22.dp))
+            .clickable(onClick = item.onClick)
+            .testTag(item.testTag),
+        shape = RoundedCornerShape(22.dp),
+        color = item.cardBg,
+        border = BorderStroke(
+            width = if (isHighContrast || item.isHighlighted) 2.5.dp else 1.5.dp,
+            color = item.borderColor
+        ),
+        shadowElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Glossy Squircle Icon Badge
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(item.iconTopColor, item.iconBottomColor)
+                        )
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = Color.White.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(15.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (item.icon != null) {
+                    Icon(
+                        imageVector = item.icon,
+                        contentDescription = item.title,
+                        tint = Color.White,
+                        modifier = Modifier.size(30.dp)
+                    )
+                } else if (item.badgeText != null) {
+                    Text(
+                        text = item.badgeText,
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 24.sp
+                        ),
+                        color = Color.White
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(item.chevronColor.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = item.chevronColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = item.subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HelpRequestGoldenBanner(
+    isHighContrast: Boolean,
+    onClick: () -> Unit
+) {
+    val goldBrush = Brush.horizontalGradient(
+        colors = listOf(HelpCtaGoldStart, HelpCtaGoldEnd)
+    )
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .clickable(onClick = onClick)
+            .testTag("cta_help_me_button"),
+        shape = RoundedCornerShape(26.dp),
+        border = BorderStroke(
+            width = if (isHighContrast) 2.5.dp else 1.5.dp,
+            color = if (isHighContrast) Color.Black else Color(0xFFF59E0B)
+        ),
+        shadowElevation = 4.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(goldBrush)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CounselorAvatarIllustration(
+                modifier = Modifier.size(58.dp)
+            )
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "도와주세요",
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.ExtraBold
+                    ),
+                    color = HelpCtaDarkText,
                     maxLines = 1
+                )
+                Text(
+                    text = "원격지원 요청을 보냅니다",
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = HelpCtaDarkText.copy(alpha = 0.9f),
+                    maxLines = 2
                 )
             }
 
+            Spacer(modifier = Modifier.width(8.dp))
+
             Box(
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 14.dp)
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.22f)),
+                    .background(Color.White.copy(alpha = 0.92f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp)
+                    contentDescription = "원격지원 요청하기",
+                    tint = Color(0xFFB45309),
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }
@@ -709,90 +990,71 @@ private fun EmergencySosBar(
 }
 
 @Composable
-private fun HomeMiniAction(
-    label: String,
-    circleTop: Color,
-    circleBottom: Color,
-    isHighContrast: Boolean,
-    testTag: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    badgeText: String? = null,
-    showInstalledBadge: Boolean = false
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp)
-            .testTag(testTag),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(Brush.verticalGradient(colors = listOf(circleTop, circleBottom)))
-                    .then(
-                        if (isHighContrast) {
-                            Modifier.border(2.dp, Color.Black, CircleShape)
-                        } else {
-                            Modifier
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (icon != null) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                } else if (badgeText != null) {
-                    Text(
-                        text = badgeText,
-                        fontSize = 12.sp,
-                        lineHeight = 15.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
-                        maxLines = 1
-                    )
-                }
-            }
+private fun CounselorAvatarIllustration(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val cx = w / 2f
+        val cy = h / 2f
 
-            if (showInstalledBadge) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(Color.White)
-                        .padding(1.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = "바탕화면 위젯 적용됨",
-                        tint = Color(0xFF16A34A),
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-        }
+        drawCircle(color = Color(0xFFFFFBEB), radius = w * 0.48f, center = Offset(cx, cy))
+        drawCircle(
+            color = Color.White,
+            radius = w * 0.48f,
+            center = Offset(cx, cy),
+            style = Stroke(width = w * 0.05f)
+        )
 
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.02).em,
-            color = if (isHighContrast) Color.Black else Color(0xFF33475F),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+        drawArc(
+            color = Color(0xFFEA580C),
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = true,
+            topLeft = Offset(cx - w * 0.28f, cy + h * 0.16f),
+            size = Size(w * 0.56f, h * 0.42f)
+        )
+
+        drawCircle(
+            color = Color(0xFF4B2C20),
+            radius = w * 0.24f,
+            center = Offset(cx, cy - h * 0.04f)
+        )
+
+        drawCircle(
+            color = Color(0xFFFED7AA),
+            radius = w * 0.19f,
+            center = Offset(cx, cy - h * 0.01f)
+        )
+
+        drawCircle(color = Color(0xFF1F2937), radius = w * 0.022f, center = Offset(cx - w * 0.06f, cy - h * 0.02f))
+        drawCircle(color = Color(0xFF1F2937), radius = w * 0.022f, center = Offset(cx + w * 0.06f, cy - h * 0.02f))
+        drawArc(
+            color = Color(0xFF9A3412),
+            startAngle = 20f,
+            sweepAngle = 140f,
+            useCenter = false,
+            topLeft = Offset(cx - w * 0.06f, cy + h * 0.01f),
+            size = Size(w * 0.12f, h * 0.08f),
+            style = Stroke(width = w * 0.025f, cap = StrokeCap.Round)
+        )
+
+        drawArc(
+            color = Color(0xFF1E293B),
+            startAngle = 190f,
+            sweepAngle = 160f,
+            useCenter = false,
+            topLeft = Offset(cx - w * 0.23f, cy - h * 0.24f),
+            size = Size(w * 0.46f, h * 0.38f),
+            style = Stroke(width = w * 0.04f, cap = StrokeCap.Round)
+        )
+        drawCircle(color = Color(0xFF1E293B), radius = w * 0.045f, center = Offset(cx - w * 0.22f, cy - h * 0.01f))
+        drawCircle(color = Color(0xFF1E293B), radius = w * 0.045f, center = Offset(cx + w * 0.22f, cy - h * 0.01f))
+        drawLine(
+            color = Color(0xFF1E293B),
+            start = Offset(cx - w * 0.22f, cy + h * 0.02f),
+            end = Offset(cx - w * 0.07f, cy + h * 0.08f),
+            strokeWidth = w * 0.025f,
+            cap = StrokeCap.Round
         )
     }
 }
-

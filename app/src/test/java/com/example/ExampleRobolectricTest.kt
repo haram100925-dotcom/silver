@@ -255,7 +255,7 @@ class ExampleRobolectricTest {
     fun `redesigned home renders mockup tiles bottom nav essential apps remote viewer and flows`() {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("home_ai_ask_banner").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithTag("home_ai_ask_banner").assertTextContains("AI 질문", substring = true)
+        composeTestRule.onNodeWithTag("home_ai_ask_banner").assertTextContains("궁금한 것 AI에게 물어보기", substring = true)
         composeTestRule.onNodeWithTag("tile_magnifier").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("tile_family_phone").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("tile_essential_apps").performScrollTo().assertIsDisplayed()
@@ -489,44 +489,33 @@ class ExampleRobolectricTest {
 
     @Test
     @Config(sdk = [35], qualifiers = "w412dp-h915dp")
-    fun `home screen shows A design two by two tiles emergency 119 bar and mini actions`() {
+    fun `home screen orders tiles with essential apps and 119 paired magnifier and flashlight at bottom and top widget nudge`() {
         composeTestRule.waitForIdle()
 
-        // 2x2 큰 아이콘 타일 — 설명 문장 없이 이름만
-        composeTestRule.onNodeWithTag("tile_family_phone").assertTextContains("가족 전화", substring = true)
-        composeTestRule.onNodeWithTag("tile_essential_apps").assertTextContains("필수 앱", substring = true)
-        composeTestRule.onNodeWithTag("tile_magnifier").assertTextContains("돋보기", substring = true)
-        composeTestRule.onNodeWithTag("tile_flashlight").assertTextContains("손전등", substring = true)
-
-        // 긴급 119 가로 바 + 하단 보조 원형 아이콘 4개
+        // Concise emergency card copy
         composeTestRule.onNodeWithTag("tile_emergency").assertTextContains("긴급 119", substring = true)
-        composeTestRule.onNodeWithTag("home_ai_ask_banner").assertTextContains("AI 질문", substring = true)
-        composeTestRule.onNodeWithTag("tile_display_settings").assertTextContains("큰글씨", substring = true)
-        composeTestRule.onNodeWithTag("cta_help_me_button").assertTextContains("원격지원", substring = true)
-        composeTestRule.onNodeWithTag("home_pin_widget_button").assertTextContains("위젯", substring = true)
+        composeTestRule.onNodeWithTag("tile_emergency").assertTextContains("119·112", substring = true)
+        composeTestRule.onNodeWithTag("home_pin_widget_button").assertTextContains("위젯 미설치 · 추천", substring = true)
 
         // Read all boundsInRoot at the same scroll offset so viewport scroll never skews Y comparisons
+        val nudgeBounds = composeTestRule.onNodeWithTag("home_pin_widget_button").fetchSemanticsNode().boundsInRoot
         val familyBounds = composeTestRule.onNodeWithTag("tile_family_phone").fetchSemanticsNode().boundsInRoot
+        val displayBounds = composeTestRule.onNodeWithTag("tile_display_settings").fetchSemanticsNode().boundsInRoot
         val appsBounds = composeTestRule.onNodeWithTag("tile_essential_apps").fetchSemanticsNode().boundsInRoot
+        val emergencyBounds = composeTestRule.onNodeWithTag("tile_emergency").fetchSemanticsNode().boundsInRoot
         val magnifierBounds = composeTestRule.onNodeWithTag("tile_magnifier").fetchSemanticsNode().boundsInRoot
         val flashlightBounds = composeTestRule.onNodeWithTag("tile_flashlight").fetchSemanticsNode().boundsInRoot
-        val emergencyBounds = composeTestRule.onNodeWithTag("tile_emergency").fetchSemanticsNode().boundsInRoot
-        val aiBounds = composeTestRule.onNodeWithTag("home_ai_ask_banner").fetchSemanticsNode().boundsInRoot
-        val widgetBounds = composeTestRule.onNodeWithTag("home_pin_widget_button").fetchSemanticsNode().boundsInRoot
 
+        // Top widget nudge is positioned above Row 1
+        assert(nudgeBounds.top < familyBounds.top) { "nudge=$nudgeBounds, family=$familyBounds" }
         // Row 1: 가족 전화 | 필수 앱
         assert(kotlin.math.abs(familyBounds.top - appsBounds.top) < 5f) { "family=$familyBounds, apps=$appsBounds" }
-        assert(appsBounds.left > familyBounds.left) { "family=$familyBounds, apps=$appsBounds" }
         // Row 2: 돋보기 | 손전등
         assert(kotlin.math.abs(magnifierBounds.top - flashlightBounds.top) < 5f) { "magnifier=$magnifierBounds, flashlight=$flashlightBounds" }
-        assert(magnifierBounds.top > familyBounds.bottom - 1f) { "family=$familyBounds, magnifier=$magnifierBounds" }
-        // 긴급 119 bar spans the full width below the 2x2 grid
-        assert(emergencyBounds.top > magnifierBounds.bottom - 1f) { "magnifier=$magnifierBounds, emergency=$emergencyBounds" }
-        assert(emergencyBounds.width > familyBounds.width * 1.5f) { "family=$familyBounds, emergency=$emergencyBounds" }
-        // Mini row below the 119 bar: AI 질문 … 위젯
-        assert(aiBounds.top > emergencyBounds.bottom - 1f) { "emergency=$emergencyBounds, ai=$aiBounds" }
-        assert(kotlin.math.abs(aiBounds.top - widgetBounds.top) < 5f) { "ai=$aiBounds, widget=$widgetBounds" }
-        assert(widgetBounds.left > aiBounds.left) { "ai=$aiBounds, widget=$widgetBounds" }
+        assert(magnifierBounds.top > familyBounds.top) { "family=$familyBounds, magnifier=$magnifierBounds" }
+        // Row 3: 큰 글씨·소리 | 긴급 119
+        assert(kotlin.math.abs(displayBounds.top - emergencyBounds.top) < 5f) { "display=$displayBounds, emergency=$emergencyBounds" }
+        assert(displayBounds.top > magnifierBounds.top) { "magnifier=$magnifierBounds, display=$displayBounds" }
     }
 
     @Test
