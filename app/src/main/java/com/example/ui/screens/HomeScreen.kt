@@ -593,14 +593,24 @@ private fun FullBleedHeroHeader(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 196.dp)
     ) {
-        // Full-bleed background illustration matching mockup
-        Image(
-            painter = painterResource(id = R.drawable.img_family_support_hero),
-            contentDescription = "어르신이 스마트폰을 편하게 사용하는 배경 일러스트",
-            modifier = Modifier.matchParentSize(),
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.CenterStart
-        )
+        // Full-bleed background illustration: each greeting brings its own matching hero image
+        AnimatedContent(
+            targetState = greeting.heroResId,
+            transitionSpec = {
+                fadeIn(animationSpec = tween(320)) togetherWith
+                    fadeOut(animationSpec = tween(220))
+            },
+            label = "hero_background_image",
+            modifier = Modifier.matchParentSize()
+        ) { heroResId ->
+            Image(
+                painter = painterResource(id = heroResId),
+                contentDescription = "오늘의 인사말과 어울리는 배경 일러스트",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.CenterStart
+            )
+        }
 
         // Horizontal sky-white scrim so the right-side title & subtitle are crystal clear
         Box(
