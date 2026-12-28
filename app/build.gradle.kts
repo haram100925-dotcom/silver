@@ -16,7 +16,7 @@ android {
     applicationId = "kr.pe.cronya.silver"
     minSdk = 24
     targetSdk = 36
-    versionCode = 7
+    versionCode = 8
 
     versionName = "1.7.2"
 
