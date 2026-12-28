@@ -176,13 +176,33 @@ object IntentHelpers {
         }
     }
 
-    fun openBuiltInGoogleAi(context: Context): Boolean {
+    private const val GEMINI_LIVE_URL = "https://gemini.google.com/app?target=live"
+    private const val GEMINI_APP_PACKAGE = "com.google.android.apps.bard"
+    private const val GOOGLE_APP_PACKAGE = "com.google.android.googlequicksearchbox"
+
+    /**
+     * "이야기하기" 버튼: 제미나이 라이브(실시간 음성 대화)를 바로 연다.
+     * 제미나이 앱이 있으면 앱으로, 없으면 브라우저로 열린다.
+     */
+    fun openGeminiLive(context: Context): Boolean {
         val pm = context.packageManager
+        val liveUri = Uri.parse(GEMINI_LIVE_URL)
+        val geminiLaunchIntent = pm.getLaunchIntentForPackage(GEMINI_APP_PACKAGE)
+
         val candidates = buildList<Intent> {
-            pm.getLaunchIntentForPackage("com.google.android.apps.bard")?.let { add(it) }
-            add(Intent(Intent.ACTION_ASSIST))
-            add(Intent(Intent.ACTION_VOICE_COMMAND))
-            pm.getLaunchIntentForPackage("com.google.android.googlequicksearchbox")?.let { add(it) }
+            // 1) 제미나이 앱이 설치돼 있으면 라이브 주소를 앱으로 바로 보낸다.
+            if (geminiLaunchIntent != null) {
+                add(Intent(Intent.ACTION_VIEW, liveUri).setPackage(GEMINI_APP_PACKAGE))
+            }
+            // 2) 구글 앱도 같은 라이브 주소를 받아 Gemini Live를 연다.
+            add(Intent(Intent.ACTION_VIEW, liveUri).setPackage(GOOGLE_APP_PACKAGE))
+            // 3) 기본 처리 앱: 제미나이 앱(앱 링크) 또는 브라우저.
+            add(Intent(Intent.ACTION_VIEW, liveUri))
+            // 4) 앱이 주소를 받지 못하는 버전이면 제미나이 앱 첫 화면으로 연다.
+            if (geminiLaunchIntent != null) {
+                add(geminiLaunchIntent)
+            }
+            // 5) 마지막으로 브라우저에서 제미나이 주소를 연다.
             add(Intent(Intent.ACTION_VIEW, Uri.parse("https://gemini.google.com/")))
         }
 
@@ -193,6 +213,7 @@ object IntentHelpers {
             if (prepared.resolveActivity(pm) != null) {
                 try {
                     context.startActivity(prepared)
+                    TalkSessionManager.onTalkLaunched(context)
                     return true
                 } catch (_: Exception) {
                     // Try next fallback candidate
@@ -200,7 +221,7 @@ object IntentHelpers {
             }
         }
 
-        Toast.makeText(context, "구글 AI 또는 인터넷 앱을 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "제미나이 또는 인터넷 앱을 열 수 없습니다.", Toast.LENGTH_SHORT).show()
         return false
     }
 

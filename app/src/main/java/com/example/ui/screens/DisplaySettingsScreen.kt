@@ -467,7 +467,7 @@ fun DisplaySettingsScreen(
                             text = if (activeWidgetCount > 0) {
                                 "현재 바탕화면에 위젯 ${activeWidgetCount}개가 적용되어 있으며, 버튼을 누르면 바로 크기가 바뀝니다."
                             } else {
-                                "큰 시계·오늘 날씨와 주 보호자 2명, 가족 전화 목록, 손전등, 필수 앱, AI 물어보기 6개 버튼을 4×4 초대형으로 바탕화면에 바로 적용할 수 있습니다."
+                                "큰 시계·오늘 날씨와 주 보호자 2명, 가족 전화 목록, 손전등, 필수 앱, 이야기하기 6개 버튼을 4×4 초대형으로 바탕화면에 바로 적용할 수 있습니다."
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

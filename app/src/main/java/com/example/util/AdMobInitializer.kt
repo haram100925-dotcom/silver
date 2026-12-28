@@ -23,6 +23,7 @@ object AdMobInitializer {
             val invoked = runCatching {
                 MobileAds.initialize(appContext) {
                     _isInitialized.value = true
+                    SeniorInterstitialAdManager.preload(appContext)
                 }
                 true
             }.getOrDefault(false)

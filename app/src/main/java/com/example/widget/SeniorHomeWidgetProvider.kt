@@ -470,7 +470,7 @@ class SeniorHomeWidgetProvider : AppWidgetProvider() {
                 if (isCompactHeight) View.GONE else View.VISIBLE
             )
 
-            // Button 6: AI Ask -> open Google Gemini / Assistant
+            // Button 6: 이야기하기 -> Gemini Live
             views.setOnClickPendingIntent(
                 R.id.widget_ai_ask_card,
                 createMainActivityPendingIntent(

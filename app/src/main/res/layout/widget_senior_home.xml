@@ -413,7 +413,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 4단 (버튼 5, 6): 필수 앱 + AI 물어보기 -->
+    <!-- 4단 (버튼 5, 6): 필수 앱 + 이야기하기 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -474,7 +474,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 버튼 6: AI 물어보기 -->
+        <!-- 버튼 6: 이야기하기 -->
         <LinearLayout
             android:id="@+id/widget_ai_ask_card"
             android:layout_width="0dp"
@@ -500,7 +500,7 @@
                 <ImageView
                     android:layout_width="24dp"
                     android:layout_height="24dp"
-                    android:contentDescription="AI 물어보기"
+                    android:contentDescription="이야기하기"
                     android:src="@drawable/ic_widget_ai" />
 
                 <TextView
@@ -509,7 +509,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="5dp"
                     android:maxLines="1"
-                    android:text="AI 물어보기"
+                    android:text="이야기하기"
                     android:textColor="#FFFFFF"
                     android:textSize="21dp"
                     android:textStyle="bold" />
@@ -522,7 +522,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="구글 AI 바로 질문"
+                android:text="제미나이와 대화"
                 android:textColor="#E0E7FF"
                 android:textSize="14dp"
                 android:textStyle="bold" />

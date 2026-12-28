@@ -97,7 +97,7 @@ class ExampleRobolectricTest {
         assertEquals("전체 목록 · 119", inflatedFull.findViewById<TextView>(R.id.widget_family_list_sub).text.toString())
         assertEquals("손전등 켜짐", inflatedFull.findViewById<TextView>(R.id.widget_flashlight_title).text.toString())
         assertEquals("필수 앱", inflatedFull.findViewById<TextView>(R.id.widget_essential_apps_title).text.toString())
-        assertEquals("AI 물어보기", inflatedFull.findViewById<TextView>(R.id.widget_ai_ask_title).text.toString())
+        assertEquals("이야기하기", inflatedFull.findViewById<TextView>(R.id.widget_ai_ask_title).text.toString())
         assertEquals("☀️", inflatedFull.findViewById<TextView>(R.id.widget_weather_emoji).text.toString())
         assertEquals("서울 14° · 맑음 (최고 17° / 최저 6°)", inflatedFull.findViewById<TextView>(R.id.widget_weather_summary).text.toString())
         val ampmClock = inflatedFull.findViewById<android.widget.TextClock>(R.id.widget_ampm_clock)
@@ -255,7 +255,7 @@ class ExampleRobolectricTest {
     fun `redesigned home renders mockup tiles bottom nav essential apps remote viewer and flows`() {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("home_ai_ask_banner").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithTag("home_ai_ask_banner").assertTextContains("궁금한 것 AI에게 물어보기", substring = true)
+        composeTestRule.onNodeWithTag("home_ai_ask_banner").assertTextContains("이야기하기", substring = true)
         composeTestRule.onNodeWithTag("tile_magnifier").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("tile_family_phone").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("tile_essential_apps").performScrollTo().assertIsDisplayed()

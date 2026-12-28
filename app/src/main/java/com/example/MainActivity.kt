@@ -36,6 +36,8 @@ import com.example.ui.theme.SeniorHelperTheme
 import com.example.ui.viewmodel.SeniorViewModel
 import com.example.util.AdMobInitializer
 import com.example.util.IntentHelpers
+import com.example.util.SeniorInterstitialAdManager
+import com.example.util.TalkSessionManager
 import com.example.widget.SeniorHomeWidgetProvider
 
 class MainActivity : ComponentActivity() {
@@ -73,6 +75,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        TalkSessionManager.onHostStopped(applicationContext)
         wasStopped = true
         super.onStop()
     }
@@ -80,6 +83,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         SeniorHomeWidgetProvider.updateAllWidgets(this)
+        // "이야기하기" 대화가 1분 이상 이어졌을 때만 돌아온 순간 전면광고 한 번
+        val showTalkInterstitial = TalkSessionManager.consumeReturnedTalk(applicationContext)
+        if (showTalkInterstitial && SeniorInterstitialAdManager.showIfReady(this)) {
+            return
+        }
+        SeniorInterstitialAdManager.preload(this)
     }
 }
 
@@ -132,7 +141,7 @@ fun SeniorHelperApp(
                 onConsumeWidgetAction()
             }
             SeniorHomeWidgetProvider.ACTION_OPEN_AI_ASK -> {
-                IntentHelpers.openBuiltInGoogleAi(context)
+                IntentHelpers.openGeminiLive(context)
                 onConsumeWidgetAction()
             }
             SeniorHomeWidgetProvider.ACTION_OPEN_FAMILY_PHONE -> {

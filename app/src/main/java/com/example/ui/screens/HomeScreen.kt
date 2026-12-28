@@ -43,7 +43,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
@@ -335,7 +335,7 @@ fun HomeScreen(
                     } else {
                         GreenAiAskBanner(
                             isHighContrast = themeConfig.isHighContrast,
-                            onClick = { IntentHelpers.openBuiltInGoogleAi(context) }
+                            onClick = { IntentHelpers.openGeminiLive(context) }
                         )
                     }
 
@@ -768,45 +768,26 @@ private fun GreenAiAskBanner(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Filled.AutoAwesome,
-                contentDescription = "구글 기본 AI 열기",
+                imageVector = Icons.Filled.Mic,
+                contentDescription = null,
                 tint = StatusHighlightYellow,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(30.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = buildAnnotatedString {
-                        append("궁금한 것 ")
-                        withStyle(
-                            SpanStyle(
-                                color = StatusHighlightYellow,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        ) {
-                            append("AI")
-                        }
-                        append("에게 물어보기")
-                    },
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "구글 제미나이 · 어시스턴트 바로 열기",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.92f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = "이야기하기",
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
             Spacer(modifier = Modifier.width(6.dp))
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "AI 답변 받기",
+                contentDescription = "이야기 시작",
                 tint = Color.White,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(26.dp)
             )
         }
     }
