@@ -43,7 +43,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
@@ -71,8 +70,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -767,12 +768,7 @@ private fun GreenAiAskBanner(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Filled.Mic,
-                contentDescription = null,
-                tint = StatusHighlightYellow,
-                modifier = Modifier.size(30.dp)
-            )
+            TalkBubblesIcon(modifier = Modifier.size(38.dp))
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = "이야기하기",
@@ -791,6 +787,90 @@ private fun GreenAiAskBanner(
             )
         }
     }
+}
+
+@Composable
+private fun TalkBubblesIcon(modifier: Modifier = Modifier) {
+    // 서로 말을 주고받는 느낌: 웃는 얼굴이 그려진 말풍선 두 개
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val faceColor = Color(0xFF065F46)
+
+        // 뒤쪽 말풍선 (노랑, 오른쪽 위)
+        val backLeft = w * 0.36f
+        val backTop = h * 0.02f
+        val backW = w * 0.62f
+        val backH = h * 0.56f
+        val backTail = Path().apply {
+            moveTo(backLeft + backW * 0.78f, backTop + backH * 0.84f)
+            lineTo(backLeft + backW * 0.96f, backTop + backH * 1.10f)
+            lineTo(backLeft + backW * 0.58f, backTop + backH * 0.94f)
+            close()
+        }
+        drawPath(backTail, StatusHighlightYellow)
+        drawRoundRect(
+            color = StatusHighlightYellow,
+            topLeft = Offset(backLeft, backTop),
+            size = Size(backW, backH),
+            cornerRadius = CornerRadius(backH * 0.46f, backH * 0.46f)
+        )
+        drawTinyFace(
+            cx = backLeft + backW * 0.5f,
+            cy = backTop + backH * 0.5f,
+            bw = backW,
+            bh = backH,
+            color = faceColor
+        )
+
+        // 앞쪽 말풍선 (흰색, 왼쪽 아래)
+        val frontLeft = w * 0.02f
+        val frontTop = h * 0.40f
+        val frontW = w * 0.62f
+        val frontH = h * 0.56f
+        val frontTail = Path().apply {
+            moveTo(frontLeft + frontW * 0.22f, frontTop + frontH * 0.84f)
+            lineTo(frontLeft + frontW * 0.04f, frontTop + frontH * 1.10f)
+            lineTo(frontLeft + frontW * 0.42f, frontTop + frontH * 0.94f)
+            close()
+        }
+        drawPath(frontTail, Color.White)
+        drawRoundRect(
+            color = Color.White,
+            topLeft = Offset(frontLeft, frontTop),
+            size = Size(frontW, frontH),
+            cornerRadius = CornerRadius(frontH * 0.46f, frontH * 0.46f)
+        )
+        drawTinyFace(
+            cx = frontLeft + frontW * 0.5f,
+            cy = frontTop + frontH * 0.5f,
+            bw = frontW,
+            bh = frontH,
+            color = faceColor
+        )
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTinyFace(
+    cx: Float,
+    cy: Float,
+    bw: Float,
+    bh: Float,
+    color: Color
+) {
+    val eyeR = bh * 0.075f
+    val eyeDx = bw * 0.15f
+    drawCircle(color = color, radius = eyeR, center = Offset(cx - eyeDx, cy - bh * 0.08f))
+    drawCircle(color = color, radius = eyeR, center = Offset(cx + eyeDx, cy - bh * 0.08f))
+    drawArc(
+        color = color,
+        startAngle = 20f,
+        sweepAngle = 140f,
+        useCenter = false,
+        topLeft = Offset(cx - bw * 0.17f, cy - bh * 0.06f),
+        size = Size(bw * 0.34f, bh * 0.30f),
+        style = Stroke(width = bh * 0.065f, cap = StrokeCap.Round)
+    )
 }
 
 @Composable
