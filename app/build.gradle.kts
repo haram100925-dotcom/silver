@@ -16,9 +16,9 @@ android {
     applicationId = "kr.pe.cronya.silver"
     minSdk = 24
     targetSdk = 36
-    versionCode = 8
+    versionCode = 9
 
-    versionName = "1.7.2"
+    versionName = "1.7.3"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     val productionAdMobAppId = "ca-app-pub-2281115817010682~8630867584"
@@ -57,7 +57,10 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      // Keep resource shrinking off: assets/apps.json is opened by its string name at runtime
+      // (SeniorRepository.loadFallbackApps) and widget layouts/ids are resolved through RemoteViews.
+      isShrinkResources = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
