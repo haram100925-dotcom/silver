@@ -323,7 +323,7 @@ fun ActiveRemoteSupportBanner(
     }
 }
 
-internal const val PRODUCTION_ADMOB_BANNER_AD_UNIT_ID = "ca-app-pub-2281115817010682/2591752040"
+internal const val PRODUCTION_ADMOB_BANNER_AD_UNIT_ID = "ca-app-pub-2281115817010682/8245910116"
 private const val GOOGLE_TEST_ADMOB_PUBLISHER_PREFIX = "ca-app-pub-3940256099942544"
 
 internal fun resolveBannerAdUnitId(

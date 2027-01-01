@@ -598,17 +598,17 @@ class ExampleRobolectricTest {
     @Test
     fun `admob ids always resolve to production ids and never google test ids`() {
         assertEquals(
-            "ca-app-pub-2281115817010682/2591752040",
+            "ca-app-pub-2281115817010682/8245910116",
             com.example.ui.components.resolveBannerAdUnitId("")
         )
         assertEquals(
-            "ca-app-pub-2281115817010682/2591752040",
+            "ca-app-pub-2281115817010682/8245910116",
             com.example.ui.components.resolveBannerAdUnitId("ca-app-pub-3940256099942544/6300978111")
         )
         assertFalse(BuildConfig.ADMOB_APP_ID.startsWith("ca-app-pub-3940256099942544"))
         assertFalse(BuildConfig.ADMOB_BANNER_AD_UNIT_ID.startsWith("ca-app-pub-3940256099942544"))
         assertEquals("ca-app-pub-2281115817010682~8630867584", BuildConfig.ADMOB_APP_ID)
-        assertEquals("ca-app-pub-2281115817010682/2591752040", BuildConfig.ADMOB_BANNER_AD_UNIT_ID)
+        assertEquals("ca-app-pub-2281115817010682/8245910116", BuildConfig.ADMOB_BANNER_AD_UNIT_ID)
     }
 
     @Test
