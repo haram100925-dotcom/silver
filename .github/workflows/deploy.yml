@@ -1,0 +1,52 @@
+name: Deploy to Dothome FTP (silver · well-known)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'silver-web-upload/**'
+      - 'well-known/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Upload silver web & well-known to Dothome
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 1) 노인필수 앱 목록·뷰어·PHP API → /html/silver/
+      #    dangerous-clean-slate: false → 서버에만 있는 기존 파일(아이콘, 상태파일 등)은 삭제하지 않음
+      - name: Sync silver-web-upload/ to /html/silver/
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./silver-web-upload/
+          server-dir: /html/silver/
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git/**
+            **/.github/**
+            **/.ftp-deploy-sync-state.json
+
+      # 2) 앱 링크 인증 파일 → /html/.well-known/assetlinks.json
+      - name: Sync well-known/ to /html/.well-known/
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./well-known/
+          server-dir: /html/.well-known/
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git/**
+            **/.github/**
+            **/.ftp-deploy-sync-state.json
