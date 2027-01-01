@@ -32,7 +32,8 @@
       "namespace": "android_app",
       "package_name": "kr.pe.cronya.pressure",
       "sha256_cert_fingerprints": [
-        "EF:C8:EC:F4:AE:51:D2:AE:C3:6D:C6:77:B9:19:81:73:D9:4D:44:AB:CB:C2:FD:76:02:C7:FD:BA:42:0E:76:CA"
+        "EF:C8:EC:F4:AE:51:D2:AE:C3:6D:C6:77:B9:19:81:73:D9:4D:44:AB:CB:C2:FD:76:02:C7:FD:BA:42:0E:76:CA",
+        "D4:BE:46:C2:48:20:BF:4E:2C:DB:44:A0:15:9F:3E:24:2C:82:F1:F4:E5:2D:21:C7:4B:E1:07:D7:F3:40:95:0B"
       ]
     }
   }
