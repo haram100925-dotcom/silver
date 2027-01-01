@@ -23,5 +23,17 @@
         "36:77:B9:DC:49:45:02:A0:81:FA:99:CF:69:69:F4:C0:B5:28:97:13:73:E7:2C:3E:C6:E2:D4:28:17:1C:83:CC"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kr.pe.cronya.pressure",
+      "sha256_cert_fingerprints": [
+        "EF:C8:EC:F4:AE:51:D2:AE:C3:6D:C6:77:B9:19:81:73:D9:4D:44:AB:CB:C2:FD:76:02:C7:FD:BA:42:0E:76:CA"
+      ]
+    }
   }
 ]
