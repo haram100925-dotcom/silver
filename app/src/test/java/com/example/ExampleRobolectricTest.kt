@@ -612,7 +612,7 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `web json parser supports webUrl-only apps and fallback lists dementia app first`() {
+    fun `web json parser supports webUrl-only apps and fallback lists dementia Play app with web fallback first`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = SeniorAppDatabase.getInstance(context)
         val repo = SeniorRepository(db.familyContactDao(), db.remoteSupportLogDao())
@@ -620,9 +620,10 @@ class ExampleRobolectricTest {
         val fallback = repo.loadFallbackApps(context)
         assertEquals("dementia", fallback[0].id)
         assertEquals("치매 예방 앱", fallback[0].name)
+        assertEquals("kr.pe.cronya.dementia", fallback[0].packageName)
         assertEquals("https://cronya.pe.kr/dementia/", fallback[0].webUrl)
         assertEquals(true, fallback[0].hasWebUrl)
-        assertEquals(true, fallback[0].isWebOnly)
+        assertEquals(false, fallback[0].isWebOnly)
         assertEquals("presbyopia", fallback[1].id)
         assertEquals("노안 방지 앱", fallback[1].name)
         assertEquals("kr.pe.cronya.twa", fallback[1].packageName)
@@ -647,16 +648,20 @@ class ExampleRobolectricTest {
 
     @Test
     @Config(sdk = [35], qualifiers = "w412dp-h915dp")
-    fun `essential apps screen shows dementia web app at the top with direct launch button`() {
+    fun `essential apps screen shows dementia Play app at the top with web fallback launch button`() {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("tile_essential_apps").performScrollTo().performClick()
         composeTestRule.waitForIdle()
 
+        // 치매 예방 앱은 Play 패키지(kr.pe.cronya.dementia)지만, 미설치 기기에서는 webUrl 웹 앱을 바로 여는 fallback을 쓴다.
+        // 설치된 기기에서는 isDetectedOnDevice=true가 되어 Play 앱이 실행된다.
         composeTestRule.onNodeWithTag("essential_app_card_dementia").assertIsDisplayed()
         composeTestRule.onNodeWithTag("essential_app_badge_dementia").assertTextContains("바로 실행", substring = true)
         composeTestRule.onNodeWithTag("essential_app_action_dementia").assertTextContains("치매 예방 앱 열기", substring = true)
         composeTestRule.onNodeWithTag("toggle_local_install_dementia").assertDoesNotExist()
         composeTestRule.onNodeWithTag("essential_app_card_presbyopia").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("essential_app_badge_presbyopia").assertTextContains("미설치", substring = true)
+        composeTestRule.onNodeWithTag("essential_app_action_presbyopia").assertTextContains("스토어에서 설치", substring = true)
         val dementiaBounds = composeTestRule.onNodeWithTag("essential_app_card_dementia").fetchSemanticsNode().boundsInRoot
         val presbyopiaBounds = composeTestRule.onNodeWithTag("essential_app_card_presbyopia").fetchSemanticsNode().boundsInRoot
         val kakaoBounds = composeTestRule.onNodeWithTag("essential_app_card_kakaotalk").fetchSemanticsNode().boundsInRoot
